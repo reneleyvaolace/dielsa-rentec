@@ -1,0 +1,15 @@
+# SDD Pre-flight Configuration
+
+interactive_mode: true
+auto_forecast_limit: 5
+storage_target: "local"
+strict_tdd_mode: false
+agentes:
+  - name: "architect"
+    role: "Arquitectura y directivas"
+  - name: "builder"
+    role: "Ejecución de scripts y código"
+  - name: "observer"
+    role: "Documentación y trazabilidad"
+  - name: "learner"
+    role: "Registro de aprendizajes y auto-corrección"
