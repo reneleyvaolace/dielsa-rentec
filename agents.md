@@ -67,4 +67,18 @@ Cuando un script da error:
 
 ## 2026-10-18 - [Sincronización schema.sql con BD real]: supabase/schema.sql reescrito a v2.0.0
 - **Aprendizaje:** El schema.sql del repositorio estaba desactualizado respecto a la BD real (cwddttdpifkchcnmiidh.supabase.co). Faltaban tablas: equipos_instalados, equipos_retirados, facturacion_sitios, profiles, catalogo_equipos, sitios_tiendas; la columna color_semaforo en tiendas; la vista v_dashboard_renting; RLS para tablas nuevas; triggers de semáforo; y vistas KPI. Se reescribió schema.sql para coincidir con la BD real que usa public/dashboard.html.
+
+## 2026-10-19 - [Facturación]: Módulo con botón eliminar y guardado independiente de monto
+- **Aprendizaje:** Se agregaron botón × (eliminar) y función `guardarMontoFactura()` al módulo de facturación en index.html. El monto ahora se guarda con `onblur` independientemente del estado (antes solo se guardaba al cambiar el dropdown de estado). `eliminarFactura()` borra de `facturacion_sitios` y limpia `tiendas`.
+- **Consecuencia práctica:** El usuario puede editar montos sin necesidad de cambiar el estado, y puede eliminar facturas incorrectas desde la UI.
+
+## 2026-10-19 - [Modal Elementos de Cuadrilla]: Cambio de sección a ventana modal
+- **Aprendizaje:** `verElementosCuadrilla()` muestra los elementos en modal `#modalElementosCuadrilla` en lugar de sección expandida. Faltaban `verElementosCuadrilla()` y `cerrarModalElemento()` causando `ReferenceError`. Se movió `seccionElementosCuadrilla` fuera de `tab-cuadrillas` porque el padre con `display:none !important` ocultaba a los hijos.
+- **Consecuencia práctica:** Los miembros de cada cuadrilla se ven en un modal limpio. Los errores de función no definida están corregidos.
+
+## 2026-10-19 - [Debugging]: console.log para funciones async que fallan silenciosamente
+- **Aprendizaje:** Cuando una función async no muestra errores pero tampoco produce resultados, agregar `console.log` en cada paso localiza dónde se detiene. Revisar consola del navegador (F12) para `ReferenceError`. index.html requiere Ctrl+F5 tras cada cambio (caché del navegador).
+- **Consecuencia práctica:** Diagnóstico rápido de bugs en funciones que consultan Supabase y luego tocan el DOM.
+
+---
 - **Consecuencia práctica:** Ahora el repositorio y la BD real están sincronizados. public/dashboard.html puede leer v_dashboard_renting, equipos_instalados, equipos_retirados, facturacion_sitios y profiles sin errores de "relación no existe". Siempre inspeccionar el esquema real antes de dar por hecho qué tablas existentes.
