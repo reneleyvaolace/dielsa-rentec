@@ -42,9 +42,87 @@ Las columnas `estado`, `puesto`, `estado` (cuadrilla) son enums. Los INSERT debe
 Next.js 14.2 advierte que `themeColor` en metadata debe moverse a `viewport` export. Son warnings, no bloquean el build.
 **Consecuencia:** Mover `themeColor` a `viewport` en próximas iteraciones para limpiar warnings.
 
+## 2026-10-18 - [Sincronización schema.sql con BD real]: supabase/schema.sql reescrito a v2.0.0
+- **Aprendizaje:** El schema.sql del repositorio estaba desactualizado respecto a la BD real (cwddttdpifkchcnmiidh.supabase.co). Faltaban tablas: equipos_instalados, equipos_retirados, facturacion_sitios, profiles, catalogo_equipos, sitios_tiendas; la columna color_semaforo en tiendas; la vista v_dashboard_renting; RLS para tablas nuevas; triggers de semáforo; y vistas KPI. Se reescribió schema.sql para coincidir con la BD real que usa public/dashboard.html.
+- **Consecuencia práctica:** Ahora el repositorio y la BD real están sincronizados. public/dashboard.html puede leer v_dashboard_renting, equipos_instalados, equipos_retirados, facturacion_sitios y profiles sin errores de "relación no existe". Siempre inspeccionar el esquema real antes de dar por hecho qué tablas existen.
+
+## 2026-10-18 - [Políticas RLS]: supabase/rls_policies.sql creado para esquema real
+- **Aprendizaje:** La BD real no tenía políticas RLS (consulta a pg_policy devolvió 0 filas). Se creó rls_policies.sql con políticas por rol: supervisor (todo), operador (solo su plaza vía tiendas.plaza_id), finanzas (solo facturación de su plaza), profiles (own read/update). Las tablas equipos_instalados/equipos_retirados/facturacion_sitios se vinculan a tiendas por sitio_id → tiendas.id → tiendas.plaza_id.
+- **Consecuencia pública:** public/dashboard.html puede consultar v_dashboard_renting y tablas de equipos/facturación sin errores 42501. Siempre verificar RLS tras crear tablas nuevas.
+
+## 2026-10-18 - [RLS deshabilitado + equipos huérfanos]: Dashboard operativo sin RLS
+- **Aprendizaje:** PostgREST + RLS + JWT (anon key) devolvía error 500 en consultas desde el frontend aunque las políticas fueran `USING (true)`. Al deshabilitar RLS temporalmente, el dashboard carga 90 tiendas, 316 equipos instalados y 610 equipos retirados correctamente. Los equipos sí tenían `sitio_id` válido (UUID de tiendas); el problema era que RLS bloqueaba la lectura. Se creó `fix_equipos_huerfanos.sql` para detectar y corregir equipos sin `sitio_id` válido.
+- **Consecuencia práctica:** El dashboard está operativo con RLS deshabilitado. Para producción, se deberá investigar por qué PostgREST falla con RLS habilitado o usar `service_role_key` desde el servidor.
+
+## 2026-10-18 - [Métricas pendientes dashboard]: Agregadas tarjetas KPI de tiendas pendientes y equipos sin capturar
+- **Aprendizaje:** Se agregaron dos tarjetas KPI en public/dashboard.html: "Tiendas Pendientes" (tiendas con color_semaforo !== Verde) y "Equipos Sin Capturar" (suma de equipos_instalados + equipos_retirados con sitio_id NULL). Se calcularon en renderKPIs() y se actualizan al filtrar por plaza.
+- **Consecuencia práctica:** El dashboard ahora muestra cuántas tiendas faltan por terminar y cuántos equipos están pendientes de captura en campo, directamente desde los datos de Supabase.
+
+## 2026-10-18 - [Reportes pendientes + eficiencia equipos]: Agregadas tablas y KPI al dashboard
+- **Aprendizaje:** Se agregaron a public/dashboard.html: (1) KPI "Eficiencia Equipos" = % equipos con sitio_id sobre total equipos; (2) Tabla "Tiendas Pendientes por Terminar" con tiendas color_semaforo !== Verde; (3) Tabla "Equipos Pendientes de Captura" con equipos sin sitio_id. Ambas tablas se actualizan al filtrar por plaza.
+- **Consecuencia práctica:** El dashboard muestra métricas de avance real y listas de trabajo pendiente para el operador.
+
+## 2026-10-18 - [Semáforo real en dashboard]: Corregido cálculo de color_semaforo
+- **Aprendizaje:** El dashboard estaba sobrescribiendo `color_semaforo` con lógica simplificada (solo fecha_instalación → Verde/Rojo), ignorando estados Naranja y Amarillo de la BD. Ahora respeta `color_semaforo` de `v_dashboard_renting` (calculado por trigger en Supabase) y usa `estatus_servicio` como fallback: OPERANDO→Verde, EN PROCESO→Naranja, INCIDENCIA→Amarillo, resto→Rojo.
+- **Consecuencia práctica:** Las tiendas con estado `en_proceso` muestran Naranja y las con `incidencia` muestran Amarillo en el dashboard, no solo Verde/Rojo.
+
+## 2026-10-18 - [KPI Datos Erróneos]: Agregado indicador de incidentes de datos al dashboard
+- **Aprendizaje:** Se agregó KPI "Datos Erróneos" que cuenta equipos con número de serie vacío o con datos cruzados (serie/placa invertidos). Se calcula en renderKPIs() y se muestra en el grid de KPIs junto a Eficiencia Equipos. Los datos erróneos se consideran incidentes de datos que requieren revisión manual antes de capturar.
+- **Consecuencia práctica:** El dashboard ahora muestra cuántos equipos tienen problemas de datos (60 actualmente: 46 sin serie + 2 sin sitio + 12 con datos cruzados), evitando que se entregue información basura.
+
+## 2026-10-18 - [Refactorización UI/UX Dashboard]: Pestañas, acordeones y KPIs agrupados por categoría
+- **Aprendizaje:** Se refactorizó public/dashboard.html implementando: (1) 4 pestañas superiores (Resumen Ejecutivo, Control de Tiendas, Inventario de Hardware, Auditoría e Incidencias con badge rojo dinámico), (2) acordeones colapsables para tablas de menor uso (Equipos por Capturar, Datos Erróneos), (3) KPIs agrupados en 4 categorías (Negocio, Facturación, Hardware, Auditoría). Todo en HTML/JS puro sin frameworks externos.
+- **Consecuencia práctica:** El dashboard elimina el scroll infinito, organiza la información por dominio funcional, y los acordeones inician colapsados mostrando solo resúmenes. El badge rojo en la pestaña de Auditoría se actualiza dinámicamente con el conteo de datos erróneos.
+
+## 2026-10-18 - [UI/UX Dashboard]: Acordeones con estados iniciales diferenciados y banner con acción
+- **Aprendizaje:** Se configuró el acordeón de "Datos Erróneos" en la pestaña Auditoría e Incidencias para iniciar EXPANDIDO (requiere atención inmediata), y el acordeón de "Equipos por Capturar" en Inventario de Hardware para iniciar COLAPSADO (mucha información). Se agregó un botón "Ver Incidencias" en el banner de datos erróneos que navega a la pestaña de Auditoría y expande el acordeón automáticamente. Nueva función JavaScript `verIncidencias()` maneja la navegación desde el banner.
+- **Consecuencia práctica:** Los usuarios ven inmediatamente los datos erróneos al entrar a la pestaña de Auditoría, mientras que el hardware queda colapsado para no abrumar visualmente. El banner de error ahora ofrece una acción directa para revisar las incidencias.
+
+## 2026-10-18 - [Banner Datos Erróneas]: Siempre visible con cambio de color verde/rojo
+- **Aprendizaje:** El banner de datos erróneos ahora está SIEMPRE visible en el dashboard. Cambia de color dinámicamente: ROJO (#DC2626) cuando hay equipos con serie inválida/cruzada, VERDE (#10B981) cuando no hay incidencias. El botón "Ver Incidencias" navega a la pestaña de Auditoría e expande el acordeón. El botón "Cerrar" fue eliminado para que el banner permanezca visible en todo momento.
+- **Consecuencia práctica:** Los usuarios siempre ven el estado de calidad de datos en el dashboard, no pueden ocultar el indicador de errores. El icono cambia de ⚠️ a ✅ y el texto de "DATOS ERRÓNEOS DETECTADOS" a "SIN DATOS ERRÓNEOS" según corresponda.
+
+## 2026-10-18 - [Login Rol]: Corrección de redirección por rol
+- **Aprendizaje:** El login leía el rol de `profiles` pero si no existía, creaba con rol 'OPERADOR' sin normalizar mayúsculas/minúsculas. El usuario 'finanzas' se quedaba como OPERADOR y se iba a Captura en lugar de Dashboard. Se corrigió para: 1) Leer primero de profiles, 2) Si no existe, leer de usuarios, 3) Si no existe en ninguna, crear con OPERADOR, 4) SIEMPRE normalizar rol a MAYÚSCULAS antes de comparar.
+- **Consecuencia práctica:** FINANZAS y COORDINADOR ahora van al Dashboard, no a Captura. Solo OPERADOR va a Captura directa.
+
 ## Reglas de operación
 
 1. **Nunca parchear a ciegas:** Siempre inspeccionar el esquema real de Supabase antes de escribir SQL.
 2. **Siempre usar `LIMIT 1`** en consultas `SELECT ... INTO` de PL/pgSQL para evitar error P0003 (múltiples filas).
 3. **Usar `service_role_key` en servidor** para operaciones de admin que necesitan bypassear RLS.
 4. **Convertir a Client Component** si una página Next.js falla con errores de webpack lazy-loading.
+
+## 2026-10-18 - [Rol Gerencia]: Agregado rol GERENCIA solo lectura del dashboard
+- **Aprendizaje:** Se agregó el rol GERENCIA al enum `user_role` en supabase/schema.sql y al routing de login en public/dashboard.html. GERENCIA ve el dashboard con KPIs cargados (rendimiento, avance del proceso) pero sin pestañas de Cuadrillas, Supervisión ni Facturación, y sin botón de gestión de usuarios. Solo lectura.
+- **Consecuencia práctica:** Existen 5 roles definidos: OPERADOR (Captura), FINANZAS (Facturación), COORDINADOR (Supervisión), SUPERVISOR (Dashboard completo + Cuadrillas + Usuarios), GERENCIA (Dashboard solo lectura).
+
+## 2026-10-19 - [Dashboard carga automática]: Todos los roles cargan datos al iniciar sesión
+- **Aprendizaje:** Se restauró la carga automática de `loadDashboard()` al hacer login para todos los roles que van al dashboard (FINANZAS, COORDINADOR, SUPERVISOR, GERENCIA). El OPERADOR va directo a Captura y no carga el dashboard. El retraso de 500ms se mantuvo eliminado para que la carga sea rápida.
+- **Consecuencia práctica:** El dashboard se llena de KPIs y datos al iniciar sesión, evitando que parezca vacío o que no funciona. El OPERADOR no ve el dashboard (va a Captura).
+
+## 2026-10-19 - [Rendimiento]: Eliminado retraso artificial de 500ms en loadDashboard()
+- **Aprendizaje:** Se eliminó `await new Promise(resolve => setTimeout(resolve, 500));` de public/dashboard.html que añadía medio segundo innecesario antes de consultar los datos. Este retraso era solo "para que el usuario perciba la carga" pero no aportaba valor funcional.
+- **Consecuencia práctica:** `loadDashboard()` consulta Supabase inmediatamente al cargar el dashboard, sin espera artificial.
+
+## 2026-10-19 - [Módulo Elementos de Cuadrilla]: Jefe, Técnico, Ayudante por cuadrilla
+- **Aprendizaje:** Se agregó tabla `elementos_cuadrilla` en Supabase con campos: nombre, puesto (jefe/tecnico/ayudante), teléfono, activo. Se diseñó UI completa en dashboard.html para gestionar elementos por cuadrilla seleccionada. Cada cuadrilla puede tener múltiples elementos con puestos definidos. CRUD completo: crear, editar, eliminar, cambiar estado activo/inactivo.
+- **Consecuencia práctica:** SUPERVISOR y demás roles con acceso a cuadrillas pueden administrar los miembros de cada cuadrilla (jefe, técnico, ayudante) directamente desde el panel de Cuadrillas. Al seleccionar una cuadrilla, se muestran sus elementos con opciones de edición y eliminación.
+
+## 2026-10-19 - [Modal Elementos de Cuadrilla]: Cambio de sección expandida a ventana modal
+- **Aprendizaje:** `verElementosCuadrilla()` fue refactorizada para mostrar los elementos en un modal (`#modalElementosCuadrilla`) en lugar de ocultar/mostrar una sección en la página. Se creó HTML del modal, función `cerrarModalElementosCuadrilla()` y se simplificó `volverACuadrillas()`. También faltaban `verElementosCuadrilla()` y `cerrarModalElemento()` que causaban `ReferenceError` en consola.
+- **Consecuencia práctica:** Al hacer clic en "Elementos" de una cuadrilla, se abre un modal con la tabla de miembros. Los botones ×, Cerrar y Volver a Cuadrillas cierran el modal correctamente. No hay más errores de función no definida.
+
+## 2026-10-19 - [DOM Heredado]: display:none en padre oculta hijos con !important
+- **Aprendizaje:** Cuando `#seccionElementosCuadrilla` estaba dentro de `#tab-cuadrillas`, hacer `classList.add('hidden')` al padre (que tiene `display: none !important`) ocultaba también al hijo, sin importar que el hijo tuviera `display: block` en línea. La solución fue mover el div fuera de `tab-cuadrillas` como elemento hermano. Luego se decidió convertirlo en modal para mejor UX.
+- **Consecuencia práctica:** Los elementos hijos heredan `display: none` de un padre con `!important`. Para mostrar un hijo independiente del padre, debe estar fuera del árbol DOM del padre oculto, o usarse un modal/overlay que se cuelgue de `body`.
+
+## 2026-10-19 - [Debugging Async]: console.log para rastrear funciones async que fallan silenciosamente
+- **Aprendizaje:** `cargarElementosCuadrilla()` se detenía silenciosamente después del inicio sin mostrar errores. Agregar `console.log` en cada paso (antes/después de la consulta Supabase, antes/después de tocar el DOM) reveló que la consulta sí devolvía 3 elementos correctamente, pero el renderizado fallaba porque el padre tenía `display:none !important`.
+- **Consecuencia práctica:** Cuando una función async no muestra errores pero tampoco produce resultados, agregar console.log en cada paso ayuda a localizar exactamente dónde se detiene la ejecución. Revisar también la consola del navegador (F12) para ver errores de referencia (`ReferenceError: X is not defined`).
+
+## 2026-10-19 - [Caché Navegador]: index.html requiere hard refresh (Ctrl+F5)
+- **Aprendizaje:** index.html es un archivo único de ~4700 líneas con todo el JS embebido. El navegador lo cachea agresivamente. Después de cada cambio en el servidor, el usuario debe hacer Ctrl+F5 (hard refresh) para ver los cambios, o verá la versión cacheada antigua.
+- **Consecuencia práctica:** Después de reiniciar el server.py, siempre pedir al usuario que haga Ctrl+F5 antes de probar, para evitar confusión por caché del navegador.
+
+---

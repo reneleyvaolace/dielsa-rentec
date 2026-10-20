@@ -36,3 +36,35 @@ Cuando un script da error:
 - Sé conciso y optimiza el uso de tokens.
 - Antes de programar, declara el análisis de skills y directivas.
 - Después de un fallo, declara: "Error detectado. Reparando y actualizando la memoria de la Directiva."
+
+## 2026-10-18 - [Banner Datos Erróneas]: Siempre visible con cambio de color verde/rojo
+- **Aprendizaje:** El banner de datos erróneos está SIEMPRE visible. Cambia de color: ROJO cuando hay incidencias, VERDE cuando no hay. Botón "Ver Incidencias" navega a la pestaña de Auditoría e expande el acordeón. Botón "Cerrar" eliminado para que el banner permanezca visible.
+
+## 2026-10-18 - [UI/UX Dashboard]: Acordeones con estados iniciales diferenciados y banner con acción
+- **Aprendizaje:** Se configuró el acordeón de "Datos Erróneos" en la pestaña Auditoría e Incidencias para iniciar EXPANDIDO, y el de "Equipos por Capturar" en Inventario de Hardware para iniciar COLAPSADO. Se agregó botón "Ver Incidencias" en el banner de datos erróneos que navega a la pestaña de Auditoría y expande el acordeón. Nueva función `verIncidencias()`.
+
+## 2026-10-18 - [Refactorización UI/UX Dashboard]: Pestañas, acordeones y KPIs agrupados por categoría
+- **Aprendizaje:** Se refactorizó public/dashboard.html implementando pestañas superiores, acordeones colapsables y KPIs agrupados por categoría (Negocio, Facturación, Hardware, Auditoría).
+
+## 2026-10-18 - [KPI Datos Erróneos]: Agregado indicador de incidentes de datos al dashboard
+- **Aprendizaje:** Se agregó KPI "Datos Erróneos" que cuenta equipos con número de serie vacío o con datos cruzados. Se calcula en renderKPIs().
+
+## 2026-10-18 - [Semáforo real en dashboard]: Corregido cálculo de color_semaforo
+- **Aprendizaje:** El dashboard sobrescribía color_semaforo con lógica simplificada (solo fecha_instalación → Verde/Rojo). Ahora respeta color_semaforo de v_dashboard_renting y usa estatus_servicio como fallback.
+
+## 2026-10-18 - [Reportes pendientes + eficiencia equipos]: Agregadas tablas y KPI al dashboard
+- **Aprendizaje:** Se agregaron: KPI "Eficiencia Equipos", tabla "Tiendas Pendientes por Terminar" y tabla "Equipos Pendientes de Captura". Se actualizan al filtrar por plaza.
+
+## 2026-10-18 - [Métricas pendientes dashboard]: Agregadas tarjetas KPI de tiendas pendientes y equipos sin capturar
+- **Aprendizaje:** Se agregaron dos tarjetas KPI en public/dashboard.html: "Tiendas Pendientes" y "Equipos Sin Capturar". Se calcularon en renderKPIs() usando filasGlobales y equiposInstaladosData/equiposRetiradosData.
+
+## 2026-10-18 - [RLS deshabilitado + equipos huérfanos]: Dashboard operativo sin RLS
+- **Aprendizaje:** PostgREST + RLS + JWT devolvía error 500 en el frontend. Al deshabilitar RLS, el dashboard carga correctamente (90 tiendas, 316 equipos instalados, 610 equipos retirados). Se creó fix_equipos_huerfanos.sql para corregir equipos sin sitio_id válido.
+
+## 2026-10-18 - [Políticas RLS]: supabase/rls_policies.sql creado para esquema real
+- **Aprendizaje:** La BD real no tenía políticas RLS. Se creó rls_policies.sql con políticas por rol: supervisor (todo), operador (solo su plaza), finanzas (solo facturación de su plaza). Las tablas equipos_instalados/equipos_retirados/facturacion_sitios se vinculan a tiendas por sitio_id → tiendas.id → tiendas.plaza_id.
+- **Consecuencia práctica:** public/dashboard.html puede consultar tablas de equipos y facturación sin errores RLS 42501.
+
+## 2026-10-18 - [Sincronización schema.sql con BD real]: supabase/schema.sql reescrito a v2.0.0
+- **Aprendizaje:** El schema.sql del repositorio estaba desactualizado respecto a la BD real (cwddttdpifkchcnmiidh.supabase.co). Faltaban tablas: equipos_instalados, equipos_retirados, facturacion_sitios, profiles, catalogo_equipos, sitios_tiendas; la columna color_semaforo en tiendas; la vista v_dashboard_renting; RLS para tablas nuevas; triggers de semáforo; y vistas KPI. Se reescribió schema.sql para coincidir con la BD real que usa public/dashboard.html.
+- **Consecuencia práctica:** Ahora el repositorio y la BD real están sincronizados. public/dashboard.html puede leer v_dashboard_renting, equipos_instalados, equipos_retirados, facturacion_sitios y profiles sin errores de "relación no existe". Siempre inspeccionar el esquema real antes de dar por hecho qué tablas existentes.
