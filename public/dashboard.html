@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dielsa - Rentec - Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -12,24 +14,27 @@
            PALETA OFICIAL - Dielsa Rentec México 2026 (TEMA CLARO)
            ============================================================ */
         :root {
-            --color-fondo: #F8FAFC;          /* Slate 50 */
-            --color-texto-principal: #0F172A; /* Slate 900 */
-            --color-texto-secundario: #475569; /* Slate 600 */
+            --color-fondo: #F3F4F6;          /* Gris claro propuesto */
+            --color-texto-principal: #1F2937; /* Texto principal */
+            --color-texto-secundario: #6B7280; /* Texto secundario */
             --color-blanco: #FFFFFF;
-            --color-borde: #E2E8F0;
+            --color-borde: #E5E7EB;
+            --color-verde: #10B981;          /* Completado/Positivo */
+            --color-naranja: #F59E0B;        /* En proceso */
+            --color-rojo: #EF4444;           /* Alertas/Vencido */
             --color-rojo-dielsa: #C00000;
             --color-rojo-dielsa-hover: #A00000;
-            --color-cabecera: #222B35;       /* Azul Marino */
-            --color-cabecera-alt: #44546A;   /* Azul Plomo */
-            --color-ups: #A9D08E;            /* Verde Salvia */
-            --color-regulador: #F4B084;      /* Naranja Melocotón */
-            --color-retirado: #FFC000;       /* Ámbar / Amarillo */
+            --color-cabecera: #1F2937;       /* Header oscuro */
+            --color-cabecera-alt: #374151;
+            --color-ups: #A9D08E;
+            --color-regulador: #F4B084;
+            --color-retirado: #FFC000;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: var(--color-fondo);
             color: var(--color-texto-principal);
         }
@@ -61,7 +66,20 @@
             transform: scale(1.05);
             transition: all 0.2s ease;
         }
-        .header .user-info { font-size: 0.9rem; opacity: 0.9; }
+        .header .user-info { font-size: 0.9rem; opacity: 0.9; display: flex; align-items: center; gap: 0.75rem; }
+        .header .user-avatar {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 50%;
+            background: var(--color-verde);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
         .header .btn-logout {
             background: var(--color-rojo-dielsa);
             color: var(--color-blanco);
@@ -74,7 +92,7 @@
         .header .btn-logout:hover { background: var(--color-rojo-dielsa-hover); }
 
         /* --- Layout --- */
-        .container { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+        .container { padding: 1rem 1.5rem; max-width: 98%; margin: 0 auto; }
 
         /* --- Login --- */
         .login-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; }
@@ -106,20 +124,28 @@
         .error-msg { color: var(--color-rojo-dielsa); font-size: 0.875rem; margin-top: 0.5rem; display: none; }
 
         /* --- KPIs --- */
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
         .kpi-card {
             background: var(--color-blanco);
-            padding: 1.5rem;
-            border-radius: 0.75rem;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
             border: 1px solid var(--color-borde);
+            border-left: 3px solid var(--color-borde);
+            transition: box-shadow 0.15s;
         }
-        .kpi-card .label { font-size: 0.875rem; color: var(--color-texto-secundario); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
-        .kpi-card .value { font-size: 2rem; font-weight: 700; color: var(--color-texto-principal); }
-        .kpi-card .sub { font-size: 0.875rem; color: var(--color-texto-secundario); margin-top: 0.25rem; }
+        .kpi-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .kpi-card .label { font-size: 0.7rem; color: var(--color-texto-secundario); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem; font-weight: 600; }
+        .kpi-card .value { font-size: 1.5rem; font-weight: 800; color: var(--color-texto-principal); line-height: 1.1; }
+        .kpi-card .sub { font-size: 0.7rem; color: var(--color-texto-secundario); margin-top: 0.15rem; }
+        .kpi-card.acento-verde { border-left-color: var(--color-verde); }
+        .kpi-card.acento-naranja { border-left-color: var(--color-naranja); }
+        .kpi-card.acento-rojo { border-left-color: var(--color-rojo); }
+        .kpi-card.acento-azul { border-left-color: #3B82F6; }
+        .kpi-card.acento-morado { border-left-color: #8B5CF6; }
 
         /* --- Secciones --- */
-        .section { margin-bottom: 2rem; }
+        .section { margin-bottom: 1rem; }
         .section h2 {
             font-size: 1.25rem;
             color: var(--color-cabecera);
@@ -196,7 +222,7 @@
         /* --- Contenedor de Gráficas en Grid 2 Columnas --- */
         .graficas-grid {
             display: grid;
-            grid-template-columns: 2fr 1fr;
+            grid-template-columns: 1fr 1fr;
             gap: 1.5rem;
             margin-bottom: 1.5rem;
         }
@@ -210,8 +236,13 @@
             flex-direction: column;
             gap: 1rem;
         }
+        @media (max-width: 1024px) {
+            .graficas-grid {
+                grid-template-columns: 1fr;
+            }
+        }
         .grafica-contenedor {
-            max-height: 260px;
+            max-height: 200px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -280,7 +311,7 @@
             margin-bottom: 1rem;
         }
         .btn-back:hover { background: #334155; }
-        .nav-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; overflow-x: auto; }
+        .nav-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; overflow-x: auto; white-space: nowrap; padding-bottom: 0.5rem; }
         .nav-tab {
             background: var(--color-blanco);
             border: 1px solid var(--color-borde);
@@ -510,29 +541,81 @@
             .form-horizontal { grid-template-columns: 1fr; }
         }
 
+    /* --- Paneles Inferiores (Resumen, Alertas, Hitos) --- */
+    .paneles-inferiores {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 1024px) {
+        .paneles-inferiores { grid-template-columns: 1fr; }
+    }
+    .panel-card {
+        background: var(--color-blanco);
+        border: 1px solid var(--color-borde);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .panel-card h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding-bottom: 0.35rem;
+        border-bottom: 1px solid var(--color-borde);
+    }
+    .panel-item {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.3rem 0;
+        font-size: 0.78rem;
+    }
+    .panel-item:last-child { border-bottom: none; }
+    .panel-item .icono { flex-shrink: 0; font-size: 0.85rem; }
+    .panel-item .texto { color: var(--color-texto-secundario); line-height: 1.3; }
+    .panel-item .texto strong { color: var(--color-texto-principal); }
+    .panel-empty { color: var(--color-texto-secundario); font-size: 0.78rem; font-style: italic; }
+    .panel-badge {
+        display: inline-block;
+        padding: 0.1rem 0.4rem;
+        border-radius: 9999px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+    .panel-badge.alto { background: #FEE2E2; color: #DC2626; }
+    .panel-badge.medio { background: #FEF3C7; color: #D97706; }
+    .panel-badge.bajo { background: #D1FAE5; color: #059669; }
+
     /* --- Dashboard Gráficas Grid Moderno --- */
     .dashboard-charts-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-        gap: 1.5rem;
-        margin-bottom: 2rem;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1rem;
     }
 
     .chart-card {
         background: var(--color-blanco);
         border: 1px solid var(--color-borde);
-        border-radius: 0.75rem;
-        padding: 1.25rem 1.5rem;
-        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
         display: flex;
         flex-direction: column;
     }
 
     .chart-card h3 {
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--color-cabecera);
-        margin-bottom: 1rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--color-texto-principal);
+        margin-bottom: 0.5rem;
         display: flex;
         align-items: center;
         gap: 0.5rem;
@@ -859,26 +942,26 @@
     .tabs-nav {
         display: flex;
         gap: 0.25rem;
-        margin: 1.5rem 0 1rem 0;
+        margin: 0.75rem 0 0.75rem 0;
         overflow-x: auto;
         border-bottom: 2px solid var(--color-borde);
-        padding-bottom: 0.5rem;
+        padding-bottom: 0;
     }
     .tab-btn {
         background: var(--color-blanco);
         border: 1px solid var(--color-borde);
         border-bottom: none;
-        border-radius: 0.5rem 0.5rem 0 0;
-        padding: 0.75rem 1.25rem;
+        border-radius: 6px 6px 0 0;
+        padding: 0.5rem 0.9rem;
         cursor: pointer;
-        font-size: 0.875rem;
+        font-size: 0.78rem;
         font-weight: 600;
         color: var(--color-texto-secundario);
         white-space: nowrap;
-        transition: all 0.2s;
+        transition: all 0.15s;
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.35rem;
     }
     .tab-btn:hover {
         background: #F1F5F9;
@@ -973,28 +1056,28 @@
        ESTILOS - GRUPOS DE KPIs POR CATEGORÍA
        ============================================================ */
     .kpi-categoria {
-        margin-bottom: 1.5rem;
+        margin-bottom: 1rem;
     }
     .kpi-categoria-titulo {
-        font-size: 0.875rem;
+        font-size: 0.7rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.06em;
         color: var(--color-texto-secundario);
-        margin-bottom: 0.75rem;
-        padding-bottom: 0.5rem;
+        margin-bottom: 0.5rem;
+        padding-bottom: 0.35rem;
         border-bottom: 1px solid var(--color-borde);
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.4rem;
     }
     .kpi-categoria-titulo .icono-cat {
-        font-size: 1rem;
+        font-size: 0.85rem;
     }
     .kpi-grid-categoria {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 1rem;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 0.6rem;
     }
 
     /* ============================================================
@@ -1135,7 +1218,7 @@
         <!-- Dashboard Screen -->
         <div id="dashboardScreen" class="hidden">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-                <h2>Dashboard</h2>
+                <h2>📊 Dashboard</h2>
                 <div style="display:flex; gap:0.5rem; align-items:center;">
                     <button class="btn-back" onclick="mostrarCaptura()" style="background:var(--color-cabecera-alt);">📋 Capturar Sitio</button>
                     <button class="btn-back" onclick="exportarCSVCliente()" style="background:#10B981;">📊 Reporte Cliente</button>
@@ -1152,28 +1235,28 @@
                     <span class="icono-cat">📊</span> Negocio
                 </div>
                 <div class="kpi-grid-categoria">
-                    <div class="kpi-card">
-                        <div class="label">Plazas Totales</div>
+                    <div class="kpi-card acento-azul">
+                        <div class="label">🏢 Plazas Totales</div>
                         <div class="value" id="kpiPlazas">0</div>
                         <div class="sub" id="kpiPlazasSub">0 totales</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Plazas Terminadas</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">✅ Plazas Terminadas</div>
                         <div class="value" id="kpiPlazasTerm">0</div>
                         <div class="sub" id="kpiPlazasTermSub">0% avance</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Totales</div>
+                    <div class="kpi-card acento-azul">
+                        <div class="label">🏪 Tiendas Totales</div>
                         <div class="value" id="kpiTiendas">0</div>
                         <div class="sub" id="kpiTiendasSub">0 de 0</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Terminadas</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">✅ Tiendas Terminadas</div>
                         <div class="value" id="kpiTiendasTerm">0</div>
                         <div class="sub" id="kpiTiendasTermSub">0%</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Pendientes</div>
+                    <div class="kpi-card acento-rojo">
+                        <div class="label">⏳ Tiendas Pendientes</div>
                         <div class="value" id="kpiTiendasPendientes">0</div>
                         <div class="sub" id="kpiTiendasPendientesSub">0 de 0 sin terminar</div>
                     </div>
@@ -1185,8 +1268,8 @@
                     <span class="icono-cat">💳</span> Facturación
                 </div>
                 <div class="kpi-grid-categoria">
-                    <div class="kpi-card">
-                        <div class="label">Facturación</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">💰 Facturación</div>
                         <div class="value" id="kpiFacturacion">0%</div>
                         <div class="sub" id="kpiFacturacionSub">0 de 0 pagadas</div>
                     </div>
@@ -1198,23 +1281,23 @@
                     <span class="icono-cat">🔌</span> Hardware
                 </div>
                 <div class="kpi-grid-categoria">
-                    <div class="kpi-card">
-                        <div class="label">Equipos Instalados</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">🔌 Equipos Instalados</div>
                         <div class="value" id="kpiEquiposInstalados">0</div>
                         <div class="sub" id="kpiEquiposInstaladosSub">UPS y Reguladores</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Equipos Retirados</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">🗑️ Equipos Retirados</div>
                         <div class="value" id="kpiEquiposRetirados">0</div>
                         <div class="sub" id="kpiEquiposRetiradosSub">UPS y Reguladores</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Equipos Sin Capturar</div>
+                    <div class="kpi-card acento-rojo">
+                        <div class="label">❓ Equipos Sin Capturar</div>
                         <div class="value" id="kpiEquiposSinCapturar">0</div>
                         <div class="sub" id="kpiEquiposSinCapturarSub">Pendientes en campo</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Eficiencia Equipos</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">📊 Eficiencia Equipos</div>
                         <div class="value" id="kpiEficienciaEquipos">0%</div>
                         <div class="sub" id="kpiEficienciaEquiposSub">Capturados vs Totales</div>
                     </div>
@@ -1226,8 +1309,8 @@
                     <span class="icono-cat">⚠️</span> Auditoría
                 </div>
                 <div class="kpi-grid-categoria">
-                    <div class="kpi-card">
-                        <div class="label">Datos Erróneos</div>
+                    <div class="kpi-card acento-rojo">
+                        <div class="label">⚠️ Datos Erróneos</div>
                         <div class="value" id="kpiDatosErroneos">0</div>
                         <div class="sub" id="kpiDatosErroneosSub">Requieren revisión</div>
                     </div>
@@ -1343,13 +1426,29 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Paneles Inferiores: Resumen, Alertas, Hitos -->
+            <div class="paneles-inferiores">
+                <div class="panel-card">
+                    <h3>📋 Resumen Operativo</h3>
+                    <div id="panelResumenOperativo"></div>
+                </div>
+                <div class="panel-card">
+                    <h3>🚨 Alertas Críticas</h3>
+                    <div id="panelAlertasCriticas"></div>
+                </div>
+                <div class="panel-card">
+                    <h3>🎯 Próximos Hitos</h3>
+                    <div id="panelProximosHitos"></div>
+                </div>
+            </div>
         </div>
 
         <!-- TAB PANEL: Control de Tiendas -->
         <div id="tab-tiendas" class="tab-panel">
             <!-- Tabla de Cuadrilla -->
             <div class="section">
-                <h2>Tiendas por Cuadrilla</h2>
+                <h2>🏪 Tiendas por Cuadrilla</h2>
                 <div class="table-container">
                     <table>
                         <thead>
@@ -1370,7 +1469,7 @@
 
             <!-- Todas las Tiendas -->
             <div class="section">
-                <h2>Todas las Tiendas</h2>
+                <h2>🏪 Todas las Tiendas</h2>
                 <div class="table-container table-scroll-container">
                     <div class="table-scroll-wrapper">
                         <table>
@@ -1397,7 +1496,7 @@
 
             <!-- Tiendas Pendientes -->
             <div class="section">
-                <h2>Tiendas Pendientes por Terminar</h2>
+                <h2>⏳ Tiendas Pendientes por Terminar</h2>
                 <div class="table-container table-scroll-container">
                     <div class="table-scroll-wrapper">
                         <table>
@@ -1423,7 +1522,7 @@
         <div id="tab-hardware" class="tab-panel">
             <!-- Equipos Instalados -->
             <div class="section">
-                <h2>Equipos Instalados por Tienda</h2>
+                <h2>🔌 Equipos Instalados por Tienda</h2>
                 <div class="table-container table-scroll-container">
                     <div class="table-scroll-wrapper">
                         <table>
@@ -1446,7 +1545,7 @@
 
             <!-- Equipos Retirados -->
             <div class="section">
-                <h2>Equipos Retirados por Tienda</h2>
+                <h2>🗑️ Equipos Retirados por Tienda</h2>
                 <div class="table-container table-scroll-container">
                     <div class="table-scroll-wrapper">
                         <table>
@@ -1742,23 +1841,23 @@
 
                 <!-- KPIs de supervisión -->
                 <div class="kpi-grid-categoria" style="margin-bottom:1.5rem;">
-                    <div class="kpi-card">
-                        <div class="label">Pendientes Supervisor</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">⏳ Pendientes Supervisor</div>
                         <div class="value" id="supPendientes">0</div>
                         <div class="sub" id="supPendientesSub">Esperando su aprobación</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Pendientes Coordinador</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">⏳ Pendientes Coordinador</div>
                         <div class="value" id="supPendientesCoord">0</div>
                         <div class="sub" id="supPendientesCoordSub">Esperando su validación</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Aprobadas Hoy</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">✅ Aprobadas Hoy</div>
                         <div class="value" id="supAprobadas">0</div>
                         <div class="sub">Validadas como terminadas</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Rechazadas Hoy</div>
+                    <div class="kpi-card acento-rojo">
+                        <div class="label">❌ Rechazadas Hoy</div>
                         <div class="value" id="supRechazadas">0</div>
                         <div class="sub">Devueltas al operador</div>
                     </div>
@@ -1826,18 +1925,18 @@
 
                 <!-- KPIs de Facturación -->
                 <div class="kpi-grid-categoria" style="margin-bottom:1.5rem;">
-                    <div class="kpi-card">
-                        <div class="label">Total Facturado (MXN)</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">💰 Total Facturado (MXN)</div>
                         <div class="value" id="factTotalMontado">$0</div>
                         <div class="sub">Suma de montos de todas las tiendas</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Pagadas</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">✅ Tiendas Pagadas</div>
                         <div class="value" id="factPagadas">0</div>
                         <div class="sub">Estado: Pagada</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Pendientes</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">⏳ Tiendas Pendientes</div>
                         <div class="value" id="factPendientes">0</div>
                         <div class="sub">Estado: Pendiente</div>
                     </div>
@@ -2131,7 +2230,8 @@
             console.log('Rol detectado:', userRole);
 
             document.getElementById('loginScreen').classList.add('hidden');
-            document.getElementById('userInfo').textContent = `Conectado como: ${usuario} (${nombreCompleto})`;
+            const iniciales = nombreCompleto.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+            document.getElementById('userInfo').innerHTML = `<div class="user-avatar">${iniciales}</div><span>Conectado como: ${usuario} (${nombreCompleto})</span>`;
 
             // SIEMPRE ocultar el dashboard primero (para evitar que quede visible el panel de supervisión)
             document.getElementById('dashboardScreen').classList.add('hidden');
@@ -2330,6 +2430,7 @@
             renderTiendasPendientes(filasFiltradas);
             renderEquiposPorCapturar();
             renderDatosErroneos();
+            renderPanelesInferiores(filasFiltradas);
         } catch (err) {
             console.error('Error loading dashboard:', err);
             alert('Error cargando datos: ' + err.message);
@@ -2397,6 +2498,7 @@
         renderTiendasPendientes(filasFiltradas);
         renderEquiposPorCapturar();
         renderDatosErroneos();
+        renderPanelesInferiores(filasFiltradas);
     }
 
     function renderKPIs(filas) {
@@ -2663,6 +2765,73 @@
 
         // Actualizar badge de auditoría y contadores de acordeón
         actualizarBadgeAuditoria(erroneos.length);
+    }
+
+    // ============================================================
+    // PANELES INFERIORES: Resumen Operativo, Alertas, Hitos
+    // ============================================================
+    function renderPanelesInferiores(filas) {
+        // --- Resumen Operativo ---
+        const totalTiendas = filas.length;
+        const completadas = filas.filter(f => f.color_semaforo === 'Verde').length;
+        const enProceso = filas.filter(f => f.color_semaforo === 'Amarillo' || f.color_semaforo === 'Naranja').length;
+        const pendientes = filas.filter(f => f.color_semaforo === 'Rojo').length;
+        const pct = totalTiendas > 0 ? Math.round((completadas / totalTiendas) * 100) : 0;
+
+        document.getElementById('panelResumenOperativo').innerHTML = `
+            <div class="panel-item"><span class="icono">🏪</span><span class="texto"><strong>${totalTiendas}</strong> tiendas en total</span></div>
+            <div class="panel-item"><span class="icono">✅</span><span class="texto"><strong>${completadas}</strong> completadas (${pct}%)</span></div>
+            <div class="panel-item"><span class="icono">🔄</span><span class="texto"><strong>${enProceso}</strong> en proceso</span></div>
+            <div class="panel-item"><span class="icono">⏳</span><span class="texto"><strong>${pendientes}</strong> pendientes</span></div>
+        `;
+
+        // --- Alertas Críticas ---
+        const alertas = [];
+
+        // Datos erróneos
+        let erroneosCount = 0;
+        equiposInstaladosData.forEach(e => { if (!e.sitio_id && !e.numero_serie) erroneosCount++; });
+        equiposRetiradosData.forEach(e => { if (!e.sitio_id && !e.numero_serie) erroneosCount++; });
+        if (erroneosCount > 0) {
+            alertas.push({ icono: '⚠️', texto: `<strong>${erroneosCount}</strong> equipos con datos erróneos`, nivel: 'alto' });
+        }
+
+        // Tiendas rojas (sin avanzar)
+        if (pendientes > 0) {
+            alertas.push({ icono: '🔴', texto: `<strong>${pendientes}</strong> tiendas sin avance (Rojo)`, nivel: pendientes > totalTiendas * 0.3 ? 'alto' : 'medio' });
+        }
+
+        // Equipos sin capturar
+        const sinCapturar = totalTiendas - (equiposInstaladosData.length > 0 ? 1 : 0);
+        if (totalTiendas > 0 && equiposInstaladosData.length < totalTiendas) {
+            alertas.push({ icono: '🔌', texto: 'Equipos pendientes de captura en algunas tiendas', nivel: 'medio' });
+        }
+
+        if (alertas.length === 0) {
+            document.getElementById('panelAlertasCriticas').innerHTML = '<div class="panel-item"><span class="icono">✅</span><span class="texto">Sin alertas críticas. Todo en orden.</span></div>';
+        } else {
+            document.getElementById('panelAlertasCriticas').innerHTML = alertas.map(a => `
+                <div class="panel-item">
+                    <span class="icono">${a.icono}</span>
+                    <span class="texto">${a.texto}</span>
+                    <span class="panel-badge ${a.nivel}">${a.nivel === 'alto' ? 'ALTO' : 'MEDIO'}</span>
+                </div>
+            `).join('');
+        }
+
+        // --- Próximos Hitos ---
+        const hitos = [
+            { icono: '📊', texto: `Meta: alcanzar <strong>80%</strong> de tiendas completadas`, badge: `${pct}% actual`, cls: pct >= 80 ? 'bajo' : 'medio' },
+            { icono: '💳', texto: 'Cierre de facturación mensual', badge: 'Mensual', cls: 'bajo' },
+            { icono: '🔧', texto: 'Inventario completo de hardware', badge: 'Trimestral', cls: 'bajo' },
+        ];
+        document.getElementById('panelProximosHitos').innerHTML = hitos.map(h => `
+            <div class="panel-item">
+                <span class="icono">${h.icono}</span>
+                <span class="texto">${h.texto}</span>
+                <span class="panel-badge ${h.cls}">${h.badge}</span>
+            </div>
+        `).join('');
     }
 
     // ============================================================

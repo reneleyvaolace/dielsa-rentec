@@ -125,4 +125,28 @@ Next.js 14.2 advierte que `themeColor` en metadata debe moverse a `viewport` exp
 - **Aprendizaje:** index.html es un archivo único de ~4700 líneas con todo el JS embebido. El navegador lo cachea agresivamente. Después de cada cambio en el servidor, el usuario debe hacer Ctrl+F5 (hard refresh) para ver los cambios, o verá la versión cacheada antigua.
 - **Consecuencia práctica:** Después de reiniciar el server.py, siempre pedir al usuario que haga Ctrl+F5 antes de probar, para evitar confusión por caché del navegador.
 
+## 2026-10-20 - [Archivos Duplicados]: index.html y public/dashboard.html son DOS archivos distintos
+- **Aprendizaje:** El proyecto tiene DOS archivos HTML independientes con contenido casi idéntico: `index.html` (raíz, ~244KB, es el que el usuario abre en `http://localhost:8000/index.html`) y `public/dashboard.html` (~227KB). Los cambios aplicados solo a uno de ellos NO se reflejan en el otro, causando la confusión "no veo cambios".
+- **Consecuencia práctica:** TODO cambio visual o funcional debe aplicarse a AMBOS archivos (`index.html` Y `public/dashboard.html`). Verificar siempre con `Get-Item ... | Select Length, LastWriteTime` y con grep de patrones únicos en ambos archivos antes de reportar un cambio como terminado.
+
+## 2026-10-20 - [Verificación Anti-Caché]: Confirmar cambios con grep sobre el contenido servido
+- **Aprendizaje:** Para verificar que un cambio realmente se sirve, no basta reiniciar el server. Se debe consultar el contenido HTTP real y buscar patrones únicos: `(Invoke-WebRequest -Uri '...' -UseBasicParsing).Content.IndexOf('patrón')`. El server.py ya envía headers `no-cache`, pero eso no protege contra el caché del navegador del usuario.
+- **Consecuencia práctica:** Cuando el usuario reporta "no veo cambios", primero verificar con grep sobre el archivo y sobre el contenido HTTP servido; si ambos son True, el problema es caché del cliente (Ctrl+F5) o que el usuario abrió el otro archivo.
+
+## 2026-10-20 - [Mover Integrantes entre Cuadrillas]: selector de cuadrilla en modal de elementos
+- **Aprendizaje:** Para mover integrantes de una cuadrilla a otra se agregó un `<select id="elementoCuadrillaSelect">` al modal `#modalElemento`, con `cargarCuadrillasParaElemento()` que preselecciona la cuadrilla actual. `guardarElemento()` ahora guarda `cuadrilla_id` del selector tanto en insert como en update. `recargarElementosModal(cuadrillaId)` refresca la tabla del modal tras guardar.
+- **Consecuencia práctica:** Un elemento puede reasignarse sin eliminarlo; basta cambiar el selector de cuadrilla y guardar. El modal de edición necesita `z-index: 1100` para aparecer sobre `#modalElementosCuadrilla` (z-index: 1000).
+
+## 2026-10-20 - [Medidor/Ranking/Eficiencia Cuadrillas]: indicadores movidos a zona KPI
+- **Aprendizaje:** Se crearon `cargarMedidorRendimiento()` (tarjetas con barras: estado de tienda vía color_semaforo + equipos capturados) y `cargarRankingEficiencia()` (ranking ordenado por score = promedio de ambos % + KPIs de eficiencia operativa: cuadrillas activas, con tienda, tiendas completadas, equipos, % general). Ambos contenedores (`#medidorRendimiento`, `#rankingEficiencia`) se movieron a una nueva categoría "👷 Cuadrillas" en la zona de KPIs, y se cargan desde `loadDashboard()`.
+- **Consecuencia práctica:** Los indicadores de cuadrillas ahora son visibles al iniciar el dashboard sin abrir la pestaña Cuadrillas. Escala de equipos: 0-20 referencia; ≥10 verde, ≥5 amarillo, >0 naranja, 0 gris.
+
+## 2026-10-20 - [Rediseño Alta Densidad]: paleta, Inter, KPI compactos con acentos de color
+- **Aprendizaje:** Se rediseñó el dashboard para máxima densidad de información: paleta `#F3F4F6`(fondo)/`#1F2937`(texto)/`#10B981`(verde)/`#F59E0B`(naranja)/`#EF4444`(rojo); tipografía Inter de Google Fonts; KPI cards compactas (padding 0.75rem, `minmax(170px)`) con borde lateral de acento de color (`.acento-verde/naranja/rojo/azul`); chart cards `minmax(320px)`; gráficas `max-height: 200px`; paneles inferiores (Resumen Operativo/Alertas Críticas/Próximos Hitos) en grid de 3 columnas; avatar de usuario con iniciales en el header.
+- **Consecuencia práctica:** Los paneles inferiores se alimentan de `renderPanelesInferiores(filas)` llamado desde `loadDashboard()` y tras filtrar por plaza. Escribir en PowerShell: las variables `$` se pierden con `powershell -command "..."`; usar un script `.ps1` temporal y `-ExecutionPolicy Bypass -File` para verificaciones complejas.
+
+## 2026-10-20 - [Coherencia Visual con Emojis]: todos los labels y títulos deben tener emoji
+- **Aprendizaje:** El dashboard tenía mezcla de elementos con y sin emoji (KPIs de Supervisión/Facturación y varios `<h2>` carecían de ellos), rompiendo el flujo visual. Se agregaron emojis a TODOS los `<div class="label">` y `<h2>` de ambos archivos (excepto "Iniciar sesión" del login, que no es parte del flujo). También se agregaron clases de acento de color a las tarjetas KPI que no las tenían.
+- **Consecuencia práctica:** Al crear nuevos KPIs o secciones, siempre incluir un emoji que describa la métrica y una clase `acento-*` de color. Verificar con regex `<div class="label">[A-Za-z]` y `<h2>[A-Za-z]` que arroje 0 coincidencias.
+
 ---

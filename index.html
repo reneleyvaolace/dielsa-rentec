@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dielsa - Rentec - Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="public/config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -12,24 +14,27 @@
            PALETA OFICIAL - Dielsa Rentec México 2026 (TEMA CLARO)
            ============================================================ */
         :root {
-            --color-fondo: #F8FAFC;          /* Slate 50 */
-            --color-texto-principal: #0F172A; /* Slate 900 */
-            --color-texto-secundario: #475569; /* Slate 600 */
+            --color-fondo: #F3F4F6;
+            --color-texto-principal: #1F2937;
+            --color-texto-secundario: #6B7280;
             --color-blanco: #FFFFFF;
-            --color-borde: #E2E8F0;
+            --color-borde: #E5E7EB;
+            --color-verde: #10B981;
+            --color-naranja: #F59E0B;
+            --color-rojo: #EF4444;
             --color-rojo-dielsa: #C00000;
             --color-rojo-dielsa-hover: #A00000;
-            --color-cabecera: #222B35;       /* Azul Marino */
-            --color-cabecera-alt: #44546A;   /* Azul Plomo */
-            --color-ups: #A9D08E;            /* Verde Salvia */
-            --color-regulador: #F4B084;      /* Naranja Melocotón */
-            --color-retirado: #FFC000;       /* Ámbar / Amarillo */
+            --color-cabecera: #1F2937;
+            --color-cabecera-alt: #374151;
+            --color-ups: #A9D08E;
+            --color-regulador: #F4B084;
+            --color-retirado: #FFC000;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: var(--color-fondo);
             color: var(--color-texto-principal);
         }
@@ -61,7 +66,7 @@
             transform: scale(1.05);
             transition: all 0.2s ease;
         }
-        .header .user-info { font-size: 0.9rem; opacity: 0.9; }
+        .header .user-info { font-size: 0.9rem; opacity: 0.9; display: flex; align-items: center; gap: 0.75rem; }
         .header .btn-logout {
             background: var(--color-rojo-dielsa);
             color: var(--color-blanco);
@@ -74,7 +79,7 @@
         .header .btn-logout:hover { background: var(--color-rojo-dielsa-hover); }
 
         /* --- Layout --- */
-        .container { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+        .container { padding: 1rem 1.5rem; max-width: 98%; margin: 0 auto; }
 
         /* --- Login --- */
         .login-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; }
@@ -106,20 +111,28 @@
         .error-msg { color: var(--color-rojo-dielsa); font-size: 0.875rem; margin-top: 0.5rem; display: none; }
 
         /* --- KPIs --- */
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
         .kpi-card {
             background: var(--color-blanco);
-            padding: 1.5rem;
-            border-radius: 0.75rem;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
             border: 1px solid var(--color-borde);
+            border-left: 3px solid var(--color-borde);
+            transition: box-shadow 0.15s;
         }
-        .kpi-card .label { font-size: 0.875rem; color: var(--color-texto-secundario); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
-        .kpi-card .value { font-size: 2rem; font-weight: 700; color: var(--color-texto-principal); }
-        .kpi-card .sub { font-size: 0.875rem; color: var(--color-texto-secundario); margin-top: 0.25rem; }
+        .kpi-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .kpi-card .label { font-size: 0.7rem; color: var(--color-texto-secundario); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem; font-weight: 600; }
+        .kpi-card .value { font-size: 1.5rem; font-weight: 800; color: var(--color-texto-principal); line-height: 1.1; }
+        .kpi-card .sub { font-size: 0.7rem; color: var(--color-texto-secundario); margin-top: 0.15rem; }
+        .kpi-card.acento-verde { border-left-color: var(--color-verde); }
+        .kpi-card.acento-naranja { border-left-color: var(--color-naranja); }
+        .kpi-card.acento-rojo { border-left-color: var(--color-rojo); }
+        .kpi-card.acento-azul { border-left-color: #3B82F6; }
+        .kpi-card.acento-morado { border-left-color: #8B5CF6; }
 
         /* --- Secciones --- */
-        .section { margin-bottom: 2rem; }
+        .section { margin-bottom: 1rem; }
         .section h2 {
             font-size: 1.25rem;
             color: var(--color-cabecera);
@@ -211,7 +224,7 @@
             gap: 1rem;
         }
         .grafica-contenedor {
-            max-height: 260px;
+            max-height: 200px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -280,7 +293,7 @@
             margin-bottom: 1rem;
         }
         .btn-back:hover { background: #334155; }
-        .nav-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; overflow-x: auto; }
+        .nav-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; overflow-x: auto; white-space: nowrap; padding-bottom: 0.5rem; }
         .nav-tab {
             background: var(--color-blanco);
             border: 1px solid var(--color-borde);
@@ -510,29 +523,93 @@
             .form-horizontal { grid-template-columns: 1fr; }
         }
 
+    /* --- Paneles Inferiores --- */
+    .paneles-inferiores {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 1024px) {
+        .paneles-inferiores { grid-template-columns: 1fr; }
+    }
+    .panel-card {
+        background: var(--color-blanco);
+        border: 1px solid var(--color-borde);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .panel-card h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding-bottom: 0.35rem;
+        border-bottom: 1px solid var(--color-borde);
+    }
+    .panel-item {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.3rem 0;
+        font-size: 0.78rem;
+    }
+    .panel-item .icono { flex-shrink: 0; font-size: 0.85rem; }
+    .panel-item .texto { color: var(--color-texto-secundario); line-height: 1.3; }
+    .panel-item .texto strong { color: var(--color-texto-principal); }
+    .panel-badge {
+        display: inline-block;
+        padding: 0.1rem 0.4rem;
+        border-radius: 9999px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+    .panel-badge.alto { background: #FEE2E2; color: #DC2626; }
+    .panel-badge.medio { background: #FEF3C7; color: #D97706; }
+    .panel-badge.bajo { background: #D1FAE5; color: #059669; }
+
+    .header .user-avatar {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 50%;
+        background: var(--color-verde);
+        color: white;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+    }
+
     /* --- Dashboard Gráficas Grid Moderno --- */
     .dashboard-charts-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-        gap: 1.5rem;
-        margin-bottom: 2rem;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1rem;
     }
 
     .chart-card {
         background: var(--color-blanco);
         border: 1px solid var(--color-borde);
-        border-radius: 0.75rem;
-        padding: 1.25rem 1.5rem;
-        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
         display: flex;
         flex-direction: column;
     }
 
     .chart-card h3 {
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--color-cabecera);
-        margin-bottom: 1rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--color-texto-principal);
+        margin-bottom: 0.5rem;
         display: flex;
         align-items: center;
         gap: 0.5rem;
@@ -550,6 +627,147 @@
     .grafica-contenedor canvas {
         max-height: 240px !important;
         width: 100% !important;
+    }
+
+    /* --- Medidor de Rendimiento de Cuadrillas --- */
+    .medidor-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1rem;
+    }
+    .medidor-card {
+        background: var(--color-blanco);
+        border: 1px solid var(--color-borde);
+        border-radius: 0.5rem;
+        padding: 1rem;
+    }
+    .medidor-card h4 {
+        margin: 0 0 0.75rem 0;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--color-texto-principal);
+    }
+    .medidor-item {
+        margin-bottom: 0.6rem;
+    }
+    .medidor-item:last-child {
+        margin-bottom: 0;
+    }
+    .medidor-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.75rem;
+        margin-bottom: 0.25rem;
+        color: var(--color-texto-secundario);
+    }
+    .medidor-bar {
+        background: #e2e8f0;
+        border-radius: 9999px;
+        height: 10px;
+        overflow: hidden;
+    }
+    .medidor-fill {
+        height: 100%;
+        border-radius: 9999px;
+        transition: width 0.6s ease;
+    }
+    .medidor-fill.verde { background: #10B981; }
+    .medidor-fill.amarillo { background: #F59E0B; }
+    .medidor-fill.naranja { background: #EA580C; }
+    .medidor-fill.rojo { background: #DC2626; }
+    .medidor-fill.neutro { background: #64748B; }
+    .medidor-empty {
+        text-align: center;
+        padding: 1rem;
+        color: var(--color-texto-secundario);
+        font-size: 0.85rem;
+        border: 1px dashed var(--color-borde);
+        border-radius: 0.5rem;
+    }
+
+    /* --- Ranking de Cuadrillas --- */
+    .ranking-section {
+        background: var(--color-blanco);
+        border: 1px solid var(--color-borde);
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+    .ranking-section h3 {
+        margin: 0 0 0.75rem 0;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+    .ranking-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.375rem;
+        margin-bottom: 0.375rem;
+    }
+    .ranking-pos {
+        width: 2rem;
+        height: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 0.85rem;
+        flex-shrink: 0;
+    }
+    .ranking-pos.pos-1 { background: #FEF3C7; }
+    .ranking-pos.pos-2 { background: #E2E8F0; }
+    .ranking-pos.pos-3 { background: #FED7AA; }
+    .ranking-pos.pos-other { background: #F1F5F9; color: var(--color-texto-secundario); }
+    .ranking-info {
+        flex: 1;
+    }
+    .ranking-name {
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+    .ranking-detail {
+        font-size: 0.75rem;
+        color: var(--color-texto-secundario);
+    }
+    .ranking-score {
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+    .ranking-score.alto { color: #10B981; }
+    .ranking-score.medio { color: #F59E0B; }
+    .ranking-score.bajo { color: #DC2626; }
+    .ranking-empty {
+        text-align: center;
+        padding: 0.75rem;
+        color: var(--color-texto-secundario);
+        font-size: 0.85rem;
+    }
+
+    /* --- Eficiencia Operativa (KPIs) --- */
+    .eficiencia-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 0.75rem;
+    }
+    .eficiencia-card {
+        text-align: center;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--color-borde);
+        background: var(--color-blanco);
+    }
+    .eficiencia-valor {
+        font-size: 1.75rem;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+    .eficiencia-label {
+        font-size: 0.75rem;
+        color: var(--color-texto-secundario);
+        margin-top: 0.25rem;
     }
 
     /* --- Módulo de Facturación --- */
@@ -859,26 +1077,26 @@
     .tabs-nav {
         display: flex;
         gap: 0.25rem;
-        margin: 1.5rem 0 1rem 0;
+        margin: 0.75rem 0 0.75rem 0;
         overflow-x: auto;
         border-bottom: 2px solid var(--color-borde);
-        padding-bottom: 0.5rem;
+        padding-bottom: 0;
     }
     .tab-btn {
         background: var(--color-blanco);
         border: 1px solid var(--color-borde);
         border-bottom: none;
-        border-radius: 0.5rem 0.5rem 0 0;
-        padding: 0.75rem 1.25rem;
+        border-radius: 6px 6px 0 0;
+        padding: 0.5rem 0.9rem;
         cursor: pointer;
-        font-size: 0.875rem;
+        font-size: 0.78rem;
         font-weight: 600;
         color: var(--color-texto-secundario);
         white-space: nowrap;
-        transition: all 0.2s;
+        transition: all 0.15s;
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.35rem;
     }
     .tab-btn:hover {
         background: #F1F5F9;
@@ -973,28 +1191,28 @@
        ESTILOS - GRUPOS DE KPIs POR CATEGORÍA
        ============================================================ */
     .kpi-categoria {
-        margin-bottom: 1.5rem;
+        margin-bottom: 1rem;
     }
     .kpi-categoria-titulo {
-        font-size: 0.875rem;
+        font-size: 0.7rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.06em;
         color: var(--color-texto-secundario);
-        margin-bottom: 0.75rem;
-        padding-bottom: 0.5rem;
+        margin-bottom: 0.5rem;
+        padding-bottom: 0.35rem;
         border-bottom: 1px solid var(--color-borde);
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.4rem;
     }
     .kpi-categoria-titulo .icono-cat {
-        font-size: 1rem;
+        font-size: 0.85rem;
     }
     .kpi-grid-categoria {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 1rem;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 0.6rem;
     }
 
     /* ============================================================
@@ -1135,7 +1353,7 @@
         <!-- Dashboard Screen -->
         <div id="dashboardScreen" class="hidden">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-                <h2>Dashboard</h2>
+                <h2>📊 Dashboard</h2>
                 <div style="display:flex; gap:0.5rem; align-items:center;">
                     <button class="btn-back" onclick="mostrarCaptura()" style="background:var(--color-cabecera-alt);">📋 Capturar Sitio</button>
                     <button class="btn-back" onclick="exportarCSVCliente()" style="background:#10B981;">📊 Reporte Cliente</button>
@@ -1152,28 +1370,28 @@
                     <span class="icono-cat">📊</span> Negocio
                 </div>
                 <div class="kpi-grid-categoria">
-                    <div class="kpi-card">
-                        <div class="label">Plazas Totales</div>
+                    <div class="kpi-card acento-azul">
+                        <div class="label">🏢 Plazas Totales</div>
                         <div class="value" id="kpiPlazas">0</div>
                         <div class="sub" id="kpiPlazasSub">0 totales</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Plazas Terminadas</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">✅ Plazas Terminadas</div>
                         <div class="value" id="kpiPlazasTerm">0</div>
                         <div class="sub" id="kpiPlazasTermSub">0% avance</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Totales</div>
+                    <div class="kpi-card acento-azul">
+                        <div class="label">🏪 Tiendas Totales</div>
                         <div class="value" id="kpiTiendas">0</div>
                         <div class="sub" id="kpiTiendasSub">0 de 0</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Terminadas</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">✅ Tiendas Terminadas</div>
                         <div class="value" id="kpiTiendasTerm">0</div>
                         <div class="sub" id="kpiTiendasTermSub">0%</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Pendientes</div>
+                    <div class="kpi-card acento-rojo">
+                        <div class="label">⏳ Tiendas Pendientes</div>
                         <div class="value" id="kpiTiendasPendientes">0</div>
                         <div class="sub" id="kpiTiendasPendientesSub">0 de 0 sin terminar</div>
                     </div>
@@ -1185,8 +1403,8 @@
                     <span class="icono-cat">💳</span> Facturación
                 </div>
                 <div class="kpi-grid-categoria">
-                    <div class="kpi-card">
-                        <div class="label">Facturación</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">💰 Facturación</div>
                         <div class="value" id="kpiFacturacion">0%</div>
                         <div class="sub" id="kpiFacturacionSub">0 de 0 pagadas</div>
                     </div>
@@ -1198,23 +1416,23 @@
                     <span class="icono-cat">🔌</span> Hardware
                 </div>
                 <div class="kpi-grid-categoria">
-                    <div class="kpi-card">
-                        <div class="label">Equipos Instalados</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">🔌 Equipos Instalados</div>
                         <div class="value" id="kpiEquiposInstalados">0</div>
                         <div class="sub" id="kpiEquiposInstaladosSub">UPS y Reguladores</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Equipos Retirados</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">🗑️ Equipos Retirados</div>
                         <div class="value" id="kpiEquiposRetirados">0</div>
                         <div class="sub" id="kpiEquiposRetiradosSub">UPS y Reguladores</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Equipos Sin Capturar</div>
+                    <div class="kpi-card acento-rojo">
+                        <div class="label">❓ Equipos Sin Capturar</div>
                         <div class="value" id="kpiEquiposSinCapturar">0</div>
                         <div class="sub" id="kpiEquiposSinCapturarSub">Pendientes en campo</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Eficiencia Equipos</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">📊 Eficiencia Equipos</div>
                         <div class="value" id="kpiEficienciaEquipos">0%</div>
                         <div class="sub" id="kpiEficienciaEquiposSub">Capturados vs Totales</div>
                     </div>
@@ -1226,12 +1444,20 @@
                     <span class="icono-cat">⚠️</span> Auditoría
                 </div>
                 <div class="kpi-grid-categoria">
-                    <div class="kpi-card">
-                        <div class="label">Datos Erróneos</div>
+                    <div class="kpi-card acento-rojo">
+                        <div class="label">⚠️ Datos Erróneos</div>
                         <div class="value" id="kpiDatosErroneos">0</div>
                         <div class="sub" id="kpiDatosErroneosSub">Requieren revisión</div>
                     </div>
                 </div>
+            </div>
+
+            <div class="kpi-categoria">
+                <div class="kpi-categoria-titulo">
+                    <span class="icono-cat">👷</span> Cuadrillas
+                </div>
+                <div id="medidorRendimiento" style="margin-bottom:1.5rem;"></div>
+                <div id="rankingEficiencia" style="margin-bottom:0.5rem;"></div>
             </div>
 
             <!-- Barra de pestañas -->
@@ -1343,13 +1569,29 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Paneles Inferiores: Resumen, Alertas, Hitos -->
+            <div class="paneles-inferiores">
+                <div class="panel-card">
+                    <h3>📋 Resumen Operativo</h3>
+                    <div id="panelResumenOperativo"></div>
+                </div>
+                <div class="panel-card">
+                    <h3>🚨 Alertas Críticas</h3>
+                    <div id="panelAlertasCriticas"></div>
+                </div>
+                <div class="panel-card">
+                    <h3>🎯 Próximos Hitos</h3>
+                    <div id="panelProximosHitos"></div>
+                </div>
+            </div>
         </div>
 
         <!-- TAB PANEL: Control de Tiendas -->
         <div id="tab-tiendas" class="tab-panel">
             <!-- Tabla de Cuadrilla -->
             <div class="section">
-                <h2>Tiendas por Cuadrilla</h2>
+                <h2>🏪 Tiendas por Cuadrilla</h2>
                 <div class="table-container">
                     <table>
                         <thead>
@@ -1370,7 +1612,7 @@
 
             <!-- Todas las Tiendas -->
             <div class="section">
-                <h2>Todas las Tiendas</h2>
+                <h2>🏪 Todas las Tiendas</h2>
                 <div class="table-container table-scroll-container">
                     <div class="table-scroll-wrapper">
                         <table>
@@ -1397,7 +1639,7 @@
 
             <!-- Tiendas Pendientes -->
             <div class="section">
-                <h2>Tiendas Pendientes por Terminar</h2>
+                <h2>⏳ Tiendas Pendientes por Terminar</h2>
                 <div class="table-container table-scroll-container">
                     <div class="table-scroll-wrapper">
                         <table>
@@ -1423,7 +1665,7 @@
         <div id="tab-hardware" class="tab-panel">
             <!-- Equipos Instalados -->
             <div class="section">
-                <h2>Equipos Instalados por Tienda</h2>
+                <h2>🔌 Equipos Instalados por Tienda</h2>
                 <div class="table-container table-scroll-container">
                     <div class="table-scroll-wrapper">
                         <table>
@@ -1446,7 +1688,7 @@
 
             <!-- Equipos Retirados -->
             <div class="section">
-                <h2>Equipos Retirados por Tienda</h2>
+                <h2>🗑️ Equipos Retirados por Tienda</h2>
                 <div class="table-container table-scroll-container">
                     <div class="table-scroll-wrapper">
                         <table>
@@ -1568,7 +1810,7 @@
                 </div>
             </div>
             <!-- Modal Nueva / Editar Elemento -->
-            <div id="modalElemento" class="modal-overlay" style="display:none;">
+            <div id="modalElemento" class="modal-overlay" style="display:none; z-index:1100;">
                 <div class="modal-card" style="max-width: 600px;">
                     <div class="modal-header">
                         <h3 id="modalElementoTitulo">Nuevo Elemento</h3>
@@ -1591,6 +1833,10 @@
                             <div class="form-group">
                                 <label>Teléfono</label>
                                 <input type="text" id="elementoTelefono" placeholder="Ej: 55-1234-5678">
+                            </div>
+                            <div class="form-group">
+                                <label>Cuadrilla</label>
+                                <select id="elementoCuadrillaSelect"></select>
                             </div>
                             <div class="form-group">
                                 <label>Estado</label>
@@ -1775,23 +2021,23 @@
 
                 <!-- KPIs de supervisión -->
                 <div class="kpi-grid-categoria" style="margin-bottom:1.5rem;">
-                    <div class="kpi-card">
-                        <div class="label">Pendientes Supervisor</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">⏳ Pendientes Supervisor</div>
                         <div class="value" id="supPendientes">0</div>
                         <div class="sub" id="supPendientesSub">Esperando su aprobación</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Pendientes Coordinador</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">⏳ Pendientes Coordinador</div>
                         <div class="value" id="supPendientesCoord">0</div>
                         <div class="sub" id="supPendientesCoordSub">Esperando su validación</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Aprobadas Hoy</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">✅ Aprobadas Hoy</div>
                         <div class="value" id="supAprobadas">0</div>
                         <div class="sub">Validadas como terminadas</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Rechazadas Hoy</div>
+                    <div class="kpi-card acento-rojo">
+                        <div class="label">❌ Rechazadas Hoy</div>
                         <div class="value" id="supRechazadas">0</div>
                         <div class="sub">Devueltas al operador</div>
                     </div>
@@ -1859,18 +2105,18 @@
 
                 <!-- KPIs de Facturación -->
                 <div class="kpi-grid-categoria" style="margin-bottom:1.5rem;">
-                    <div class="kpi-card">
-                        <div class="label">Total Facturado (MXN)</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">💰 Total Facturado (MXN)</div>
                         <div class="value" id="factTotalMontado">$0</div>
                         <div class="sub">Suma de montos de todas las tiendas</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Pagadas</div>
+                    <div class="kpi-card acento-verde">
+                        <div class="label">✅ Tiendas Pagadas</div>
                         <div class="value" id="factPagadas">0</div>
                         <div class="sub">Estado: Pagada</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="label">Tiendas Pendientes</div>
+                    <div class="kpi-card acento-naranja">
+                        <div class="label">⏳ Tiendas Pendientes</div>
                         <div class="value" id="factPendientes">0</div>
                         <div class="sub">Estado: Pendiente</div>
                     </div>
@@ -2109,7 +2355,8 @@
             console.log('Rol detectado:', userRole);
 
             document.getElementById('loginScreen').classList.add('hidden');
-            document.getElementById('userInfo').textContent = `Conectado como: ${usuario} (${nombreCompleto})`;
+            const iniciales = nombreCompleto.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+            document.getElementById('userInfo').innerHTML = `<div class="user-avatar">${iniciales}</div><span>Conectado como: ${usuario} (${nombreCompleto})</span>`;
 
             // SIEMPRE ocultar el dashboard primero (para evitar que quede visible el panel de supervisión)
             document.getElementById('dashboardScreen').classList.add('hidden');
@@ -2308,6 +2555,11 @@
             renderTiendasPendientes(filasFiltradas);
             renderEquiposPorCapturar();
             renderDatosErroneos();
+            renderPanelesInferiores(filasFiltradas);
+
+            // Indicadores de cuadrillas en zona KPI
+            cargarMedidorRendimiento();
+            cargarRankingEficiencia();
         } catch (err) {
             console.error('Error loading dashboard:', err);
             alert('Error cargando datos: ' + err.message);
@@ -2375,6 +2627,7 @@
         renderTiendasPendientes(filasFiltradas);
         renderEquiposPorCapturar();
         renderDatosErroneos();
+        renderPanelesInferiores(filasFiltradas);
     }
 
     function renderKPIs(filas) {
@@ -2641,6 +2894,43 @@
 
         // Actualizar badge de auditoría y contadores de acordeón
         actualizarBadgeAuditoria(erroneos.length);
+    }
+
+    // ============================================================
+    // PANELES INFERIORES: Resumen Operativo, Alertas, Hitos
+    // ============================================================
+    function renderPanelesInferiores(filas) {
+        const totalTiendas = filas.length;
+        const completadas = filas.filter(f => f.color_semaforo === 'Verde').length;
+        const enProceso = filas.filter(f => f.color_semaforo === 'Amarillo' || f.color_semaforo === 'Naranja').length;
+        const pendientes = filas.filter(f => f.color_semaforo === 'Rojo').length;
+        const pct = totalTiendas > 0 ? Math.round((completadas / totalTiendas) * 100) : 0;
+
+        document.getElementById('panelResumenOperativo').innerHTML = `
+            <div class="panel-item"><span class="icono">🏪</span><span class="texto"><strong>${totalTiendas}</strong> tiendas en total</span></div>
+            <div class="panel-item"><span class="icono">✅</span><span class="texto"><strong>${completadas}</strong> completadas (${pct}%)</span></div>
+            <div class="panel-item"><span class="icono">🔄</span><span class="texto"><strong>${enProceso}</strong> en proceso</span></div>
+            <div class="panel-item"><span class="icono">⏳</span><span class="texto"><strong>${pendientes}</strong> pendientes</span></div>
+        `;
+
+        const alertas = [];
+        let erroneosCount = 0;
+        equiposInstaladosData.forEach(e => { if (!e.sitio_id && !e.numero_serie) erroneosCount++; });
+        equiposRetiradosData.forEach(e => { if (!e.sitio_id && !e.numero_serie) erroneosCount++; });
+        if (erroneosCount > 0) alertas.push({ icono: '⚠️', texto: `<strong>${erroneosCount}</strong> equipos con datos erróneos`, nivel: 'alto' });
+        if (pendientes > 0) alertas.push({ icono: '🔴', texto: `<strong>${pendientes}</strong> tiendas sin avance (Rojo)`, nivel: pendientes > totalTiendas * 0.3 ? 'alto' : 'medio' });
+        if (totalTiendas > 0 && equiposInstaladosData.length < totalTiendas) alertas.push({ icono: '🔌', texto: 'Equipos pendientes de captura en algunas tiendas', nivel: 'medio' });
+
+        document.getElementById('panelAlertasCriticas').innerHTML = alertas.length === 0
+            ? '<div class="panel-item"><span class="icono">✅</span><span class="texto">Sin alertas críticas. Todo en orden.</span></div>'
+            : alertas.map(a => `<div class="panel-item"><span class="icono">${a.icono}</span><span class="texto">${a.texto}</span><span class="panel-badge ${a.nivel}">${a.nivel === 'alto' ? 'ALTO' : 'MEDIO'}</span></div>`).join('');
+
+        const hitos = [
+            { icono: '📊', texto: `Meta: alcanzar <strong>80%</strong> de tiendas completadas`, badge: `${pct}% actual`, cls: pct >= 80 ? 'bajo' : 'medio' },
+            { icono: '💳', texto: 'Cierre de facturación mensual', badge: 'Mensual', cls: 'bajo' },
+            { icono: '🔧', texto: 'Inventario completo de hardware', badge: 'Trimestral', cls: 'bajo' },
+        ];
+        document.getElementById('panelProximosHitos').innerHTML = hitos.map(h => `<div class="panel-item"><span class="icono">${h.icono}</span><span class="texto">${h.texto}</span><span class="panel-badge ${h.cls}">${h.badge}</span></div>`).join('');
     }
 
     // ============================================================
@@ -4336,6 +4626,215 @@
         });
     }
 
+    async function cargarMedidorRendimiento() {
+        const container = document.getElementById('medidorRendimiento');
+        if (!container || !currentClient) return;
+
+        try {
+            const { data: cuadrillas, error: errC } = await currentClient
+                .from('cuadrillas_trabajo')
+                .select('*')
+                .eq('activo', true)
+                .order('nombre_cuadrilla');
+            if (errC) throw errC;
+
+            if (!cuadrillas || cuadrillas.length === 0) {
+                container.innerHTML = '<div class="medidor-empty">No hay cuadrillas activas para medir</div>';
+                return;
+            }
+
+            const { data: tiendas, error: errT } = await currentClient
+                .from('v_dashboard_renting')
+                .select('cr, tienda, color_semaforo, estatus_servicio, equipos_instalados_total, equipos_retirados_total');
+            if (errT) throw errT;
+
+            const crMap = {};
+            (tiendas || []).forEach(t => { crMap[t.cr] = t; });
+
+            let html = '<div class="medidor-grid">';
+
+            cuadrillas.forEach(c => {
+                const tienda = c.tienda_cr ? crMap[c.tienda_cr] : null;
+
+                let tiendaPct = 0;
+                let tiendaCls = 'rojo';
+                let tiendaLabel = 'Sin tienda asignada';
+                if (tienda) {
+                    const sem = tienda.color_semaforo || '';
+                    if (sem === 'Verde') { tiendaPct = 100; tiendaCls = 'verde'; }
+                    else if (sem === 'Amarillo') { tiendaPct = 75; tiendaCls = 'amarillo'; }
+                    else if (sem === 'Naranja') { tiendaPct = 50; tiendaCls = 'naranja'; }
+                    else { tiendaPct = 10; tiendaCls = 'rojo'; }
+                    tiendaLabel = tienda.tienda || c.tienda_cr;
+                }
+
+                const equiposTotal = tienda
+                    ? (tienda.equipos_instalados_total || 0) + (tienda.equipos_retirados_total || 0)
+                    : 0;
+                const equipPct = Math.min(100, Math.round((equiposTotal / 20) * 100));
+                const equipCls = equiposTotal >= 10 ? 'verde' : equiposTotal >= 5 ? 'amarillo' : equiposTotal > 0 ? 'naranja' : 'neutro';
+
+                html += `
+                    <div class="medidor-card">
+                        <h4>👷 ${c.nombre_cuadrilla || 'Sin nombre'}</h4>
+                        <div class="medidor-item">
+                            <div class="medidor-label">
+                                <span>🏪 ${tiendaLabel}</span>
+                                <span>${tiendaPct}%</span>
+                            </div>
+                            <div class="medidor-bar">
+                                <div class="medidor-fill ${tiendaCls}" style="width:${tiendaPct}%"></div>
+                            </div>
+                        </div>
+                        <div class="medidor-item">
+                            <div class="medidor-label">
+                                <span>🔧 Equipos capturados</span>
+                                <span>${equiposTotal}</span>
+                            </div>
+                            <div class="medidor-bar">
+                                <div class="medidor-fill ${equipCls}" style="width:${equipPct}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        } catch (err) {
+            console.error('Error cargando medidor de rendimiento:', err);
+            container.innerHTML = '<div class="medidor-empty">Error cargando medidor de rendimiento</div>';
+        }
+    }
+
+    async function cargarRankingEficiencia() {
+        const container = document.getElementById('rankingEficiencia');
+        if (!container || !currentClient) return;
+
+        try {
+            const { data: cuadrillas, error: errC } = await currentClient
+                .from('cuadrillas_trabajo')
+                .select('*')
+                .eq('activo', true)
+                .order('nombre_cuadrilla');
+            if (errC) throw errC;
+
+            if (!cuadrillas || cuadrillas.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const { data: tiendas, error: errT } = await currentClient
+                .from('v_dashboard_renting')
+                .select('cr, tienda, color_semaforo, estatus_servicio, equipos_instalados_total, equipos_retirados_total');
+            if (errT) throw errT;
+
+            const crMap = {};
+            (tiendas || []).forEach(t => { crMap[t.cr] = t; });
+
+            // Calcular score por cuadrilla
+            const scores = cuadrillas.map(c => {
+                const tienda = c.tienda_cr ? crMap[c.tienda_cr] : null;
+
+                let tiendaPct = 0;
+                if (tienda) {
+                    const sem = tienda.color_semaforo || '';
+                    if (sem === 'Verde') tiendaPct = 100;
+                    else if (sem === 'Amarillo') tiendaPct = 75;
+                    else if (sem === 'Naranja') tiendaPct = 50;
+                    else tiendaPct = 10;
+                }
+
+                const equiposTotal = tienda
+                    ? (tienda.equipos_instalados_total || 0) + (tienda.equipos_retirados_total || 0)
+                    : 0;
+                const equipPct = Math.min(100, Math.round((equiposTotal / 20) * 100));
+
+                const score = Math.round((tiendaPct + equipPct) / 2);
+
+                return {
+                    nombre: c.nombre_cuadrilla || 'Sin nombre',
+                    tiendaPct,
+                    equipPct,
+                    equiposTotal,
+                    score,
+                    tieneTienda: !!tienda
+                };
+            });
+
+            // Ordenar por score descendente
+            scores.sort((a, b) => b.score - a.score);
+
+            // Totales para eficiencia operativa
+            const totalCuadrillas = scores.length;
+            const conTienda = scores.filter(s => s.tieneTienda).length;
+            const tiendasCompletadas = scores.filter(s => s.tiendaPct >= 100).length;
+            const equiposTotales = scores.reduce((sum, s) => sum + s.equiposTotal, 0);
+            const scoreGeneral = totalCuadrillas > 0
+                ? Math.round(scores.reduce((sum, s) => sum + s.score, 0) / totalCuadrillas)
+                : 0;
+
+            const scoreGeneralCls = scoreGeneral >= 70 ? '#10B981' : scoreGeneral >= 40 ? '#F59E0B' : '#DC2626';
+
+            // Renderizar Ranking
+            let rankingHtml = '<div class="ranking-section"><h3>🏆 Ranking de Cuadrillas</h3>';
+
+            scores.forEach((s, i) => {
+                const pos = i + 1;
+                const posCls = pos <= 3 ? `pos-${pos}` : 'pos-other';
+                const medal = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos;
+                const scoreCls = s.score >= 70 ? 'alto' : s.score >= 40 ? 'medio' : 'bajo';
+
+                rankingHtml += `
+                    <div class="ranking-row ${pos <= 3 ? '' : ''}" style="background:${pos <= 3 ? '#F8FAFC' : 'transparent'};">
+                        <div class="ranking-pos ${posCls}">${medal}</div>
+                        <div class="ranking-info">
+                            <div class="ranking-name">${s.nombre}</div>
+                            <div class="ranking-detail">🏪 ${s.tiendaPct}% &nbsp;|&nbsp; 🔧 ${s.equiposTotal} equipos</div>
+                        </div>
+                        <div class="ranking-score ${scoreCls}">${s.score}</div>
+                    </div>
+                `;
+            });
+
+            rankingHtml += '</div>';
+
+            // Renderizar Eficiencia Operativa
+            let eficienciaHtml = `
+                <div class="ranking-section">
+                    <h3>📊 Eficiencia Operativa</h3>
+                    <div class="eficiencia-grid">
+                        <div class="eficiencia-card">
+                            <div class="eficiencia-valor" style="color:#3B82F6;">${totalCuadrillas}</div>
+                            <div class="eficiencia-label">Cuadrillas Activas</div>
+                        </div>
+                        <div class="eficiencia-card">
+                            <div class="eficiencia-valor" style="color:#8B5CF6;">${conTienda}</div>
+                            <div class="eficiencia-label">Con Tienda Asignada</div>
+                        </div>
+                        <div class="eficiencia-card">
+                            <div class="eficiencia-valor" style="color:#10B981;">${tiendasCompletadas}</div>
+                            <div class="eficiencia-label">Tiendas Completadas</div>
+                        </div>
+                        <div class="eficiencia-card">
+                            <div class="eficiencia-valor" style="color:#EA580C;">${equiposTotales}</div>
+                            <div class="eficiencia-label">Equipos Capturados</div>
+                        </div>
+                        <div class="eficiencia-card" style="grid-column: 1 / -1; border-color:${scoreGeneralCls};">
+                            <div class="eficiencia-valor" style="color:${scoreGeneralCls};">${scoreGeneral}%</div>
+                            <div class="eficiencia-label">Eficiencia General</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = rankingHtml + eficienciaHtml;
+        } catch (err) {
+            console.error('Error cargando ranking/eficiencia:', err);
+            container.innerHTML = '<div class="medidor-empty">Error cargando ranking y eficiencia operativa</div>';
+        }
+    }
+
     async function cargarOpcionesCuadrilla() {
         if (!currentClient) return;
         try {
@@ -4391,6 +4890,39 @@
         document.getElementById('modalElemento').style.display = 'none';
     }
 
+    async function recargarElementosModal(cuadrillaId) {
+        if (!currentClient || !cuadrillaId) return;
+        try {
+            const { data, error } = await currentClient
+                .from('elementos_cuadrilla')
+                .select('*')
+                .eq('cuadrilla_id', cuadrillaId)
+                .order('puesto', { ascending: false });
+            if (error) throw error;
+
+            const tbody = document.getElementById('tblElementosCuadrillaModal');
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-gray-500">No hay elementos registrados para esta cuadrilla</td></tr>';
+            } else {
+                tbody.innerHTML = data.map(e => `
+                    <tr>
+                        <td>${e.nombre}</td>
+                        <td><span class="${e.puesto === 'jefe' ? 'badge-verde' : e.puesto === 'tecnico' ? 'badge-azul' : 'badge-amarron'}">${e.puesto}</span></td>
+                        <td>${e.telefono || '-'}</td>
+                        <td><span class="${e.activo !== false ? 'badge-verde' : 'badge-rojo'}">${e.activo !== false ? 'Activo' : 'Inactivo'}</span></td>
+                        <td>
+                            <button class="btn-small" onclick="editarElemento('${e.id}', '${cuadrillaId}')">Editar</button>
+                            <button class="btn-small btn-danger" onclick="eliminarElemento('${e.id}')">Eliminar</button>
+                            <button class="btn-small ${e.activo !== false ? 'btn-secondary' : 'btn-warning'}" onclick="cambiarEstadoElemento('${e.id}')">${e.activo !== false ? 'Desactivar' : 'Reactivar'}</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        } catch (err) {
+            console.error('Error recargando elementos del modal:', err);
+        }
+    }
+
     function cerrarModalElementosCuadrilla() {
         document.getElementById('modalElementosCuadrilla').style.display = 'none';
     }
@@ -4407,6 +4939,31 @@
         document.getElementById('elementoCuadrillaId').value = '';
         document.getElementById('mensajeElemento').style.display = 'none';
         document.getElementById('modalElemento').style.display = 'flex';
+        cargarCuadrillasParaElemento(null);
+    }
+
+    async function cargarCuadrillasParaElemento(selectedId) {
+        if (!currentClient) return;
+        try {
+            const { data, error } = await currentClient
+                .from('cuadrillas_trabajo')
+                .select('id, nombre_cuadrilla, activo')
+                .eq('activo', true)
+                .order('nombre_cuadrilla');
+            if (error) throw error;
+
+            const sel = document.getElementById('elementoCuadrillaSelect');
+            sel.innerHTML = '<option value="">-- Seleccionar cuadrilla --</option>';
+            (data || []).forEach(c => {
+                const o = document.createElement('option');
+                o.value = c.id;
+                o.textContent = c.nombre_cuadrilla || 'Sin nombre';
+                if (selectedId && c.id === selectedId) o.selected = true;
+                sel.appendChild(o);
+            });
+        } catch (err) {
+            console.error('Error cargando cuadrillas para elemento:', err);
+        }
     }
 
     async function editarElemento(id, cuadrillaId) {
@@ -4425,6 +4982,10 @@
             document.getElementById('elementoTelefono').value = data.telefono || '';
             document.getElementById('elementoEstado').value = data.activo !== false ? 'true' : 'false';
             document.getElementById('elementoCuadrillaId').value = cuadrillaId;
+
+            // Cargar cuadrillas y preseleccionar la actual
+            await cargarCuadrillasParaElemento(data.cuadrilla_id || cuadrillaId);
+
             document.getElementById('modalElementoTitulo').textContent = 'Editar Elemento';
             document.getElementById('mensajeElemento').style.display = 'none';
             document.getElementById('modalElemento').style.display = 'flex';
@@ -4446,16 +5007,21 @@
             const puesto = document.getElementById('elementoPuesto').value;
             const telefono = document.getElementById('elementoTelefono').value.trim();
             const activo = document.getElementById('elementoEstado').value === 'true';
+            const cuadrillaId = document.getElementById('elementoCuadrillaSelect').value || document.getElementById('elementoCuadrillaId').value;
 
             if (!nombre) {
                 throw new Error('El nombre del elemento es obligatorio');
+            }
+
+            if (!cuadrillaId) {
+                throw new Error('Debes seleccionar una cuadrilla');
             }
 
             if (id) {
                 // Actualizar elemento existente
                 const { error } = await currentClient
                     .from('elementos_cuadrilla')
-                    .update({ nombre, puesto, telefono, activo })
+                    .update({ nombre, puesto, telefono, activo, cuadrilla_id: cuadrillaId })
                     .eq('id', id);
 
                 if (error) throw error;
@@ -4464,12 +5030,16 @@
                 // Insertar nuevo elemento
                 const { error } = await currentClient
                     .from('elementos_cuadrilla')
-                    .insert({ nombre, puesto, telefono, activo, cuadrilla_id: document.getElementById('elementoCuadrillaId').value });
+                    .insert({ nombre, puesto, telefono, activo, cuadrilla_id: cuadrillaId });
 
                 if (error) throw error;
                 mostrarMensaje('mensajeElemento', 'Elemento guardado correctamente', 'success');
-                nuevoElemento();
-                cargarElementosCuadrilla(document.getElementById('elementoCuadrillaId').value);
+            }
+
+            // Refrescar la lista de elementos en el modal si está abierto
+            if (window.elementosCuadrillaId) {
+                // Recargar tabla de elementos del modal
+                await recargarElementosModal(window.elementosCuadrillaId);
             }
         } catch (err) {
             mostrarMensaje('mensajeElemento', 'Error: ' + err.message, 'error');

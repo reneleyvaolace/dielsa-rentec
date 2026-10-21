@@ -80,5 +80,29 @@ Cuando un script da error:
 - **Aprendizaje:** Cuando una función async no muestra errores pero tampoco produce resultados, agregar `console.log` en cada paso localiza dónde se detiene. Revisar consola del navegador (F12) para `ReferenceError`. index.html requiere Ctrl+F5 tras cada cambio (caché del navegador).
 - **Consecuencia práctica:** Diagnóstico rápido de bugs en funciones que consultan Supabase y luego tocan el DOM.
 
+## 2026-10-20 - [Archivos Duplicados]: index.html y public/dashboard.html son DOS archivos distintos
+- **Aprendizaje:** El proyecto tiene DOS archivos HTML independientes casi idénticos: `index.html` (raíz, ~244KB, es el que el usuario abre) y `public/dashboard.html` (~227KB). Aplicar cambios solo a uno causa la confusión "no veo cambios".
+- **Consecuencia práctica:** TODO cambio visual o funcional debe aplicarse a AMBOS archivos. Verificar con grep de patrones únicos en ambos antes de reportar un cambio como terminado.
+
+## 2026-10-20 - [Verificación Anti-Caché]: Confirmar cambios con grep sobre el contenido servido
+- **Aprendizaje:** Para verificar un cambio, no basta reiniciar el server: consultar el contenido HTTP real y buscar patrones únicos con `(Invoke-WebRequest -Uri '...' -UseBasicParsing).Content.IndexOf('patrón')`. El server.py envía headers no-cache, pero eso no protege contra el caché del navegador del usuario.
+- **Consecuencia práctica:** Si el usuario reporta "no veo cambios", verificar con grep sobre el archivo y sobre el contenido HTTP; si ambos son True, es caché del cliente (Ctrl+F5) o que abrió el otro archivo.
+
+## 2026-10-20 - [Mover Integrantes entre Cuadrillas]: selector de cuadrilla en modal de elementos
+- **Aprendizaje:** Se agregó `<select id="elementoCuadrillaSelect">` al modal `#modalElemento`, con `cargarCuadrillasParaElemento()` que preselecciona la cuadrilla actual. `guardarElemento()` guarda `cuadrilla_id` del selector en insert y update. `recargarElementosModal(cuadrillaId)` refresca la tabla del modal tras guardar.
+- **Consecuencia práctica:** Un elemento puede reasignarse cambiando el selector y guardando. El modal de edición necesita `z-index: 1100` para aparecer sobre `#modalElementosCuadrilla` (z-index: 1000).
+
+## 2026-10-20 - [Medidor/Ranking/Eficiencia Cuadrillas]: indicadores movidos a zona KPI
+- **Aprendizaje:** Se crearon `cargarMedidorRendimiento()` (tarjetas con barras: estado de tienda por color_semaforo + equipos capturados) y `cargarRankingEficiencia()` (ranking por score = promedio de ambos % + KPIs de eficiencia operativa). Los contenedores `#medidorRendimiento` y `#rankingEficiencia` viven en una categoría "👷 Cuadrillas" dentro de la zona de KPIs, cargados desde `loadDashboard()`.
+- **Consecuencia práctica:** Los indicadores son visibles al iniciar el dashboard sin abrir la pestaña Cuadrillas. Escala de equipos: 0-20 referencia; ≥10 verde, ≥5 amarillo, >0 naranja, 0 gris.
+
+## 2026-10-20 - [Rediseño Alta Densidad]: paleta, Inter, KPI compactos con acentos de color
+- **Aprendizaje:** Rediseño para máxima densidad: paleta `#F3F4F6`/`#1F2937`/`#10B981`/`#F59E0B`/`#EF4444`; tipografía Inter; KPI cards compactas (`minmax(170px)`, padding 0.75rem) con borde lateral de acento (`.acento-verde/naranja/rojo/azul`); chart cards `minmax(320px)`; gráficas `max-height: 200px`; paneles inferiores (Resumen/Alertas/Hitos) en grid 3 columnas; avatar de usuario con iniciales.
+- **Consecuencia práctica:** `renderPanelesInferiores(filas)` se llama desde `loadDashboard()` y tras filtrar por plaza. En PowerShell las variables `$` se pierden con `powershell -command "..."`; usar un script `.ps1` temporal con `-ExecutionPolicy Bypass -File`.
+
+## 2026-10-20 - [Coherencia Visual con Emojis]: todos los labels y títulos deben tener emoji
+- **Aprendizaje:** Había mezcla de elementos con y sin emoji (KPIs de Supervisión/Facturación y varios `<h2>`), rompiendo el flujo visual. Se agregaron emojis a TODOS los `<div class="label">` y `<h2>` de ambos archivos (excepto "Iniciar sesión" del login). También se agregaron clases de acento de color a tarjetas KPI que carecían de ellas.
+- **Consecuencia práctica:** Al crear nuevos KPIs o secciones, incluir siempre un emoji descriptivo y una clase `acento-*`. Verificar con regex `<div class="label">[A-Za-z]` y `<h2>[A-Za-z]` que arroje 0 coincidencias.
+
 ---
 - **Consecuencia práctica:** Ahora el repositorio y la BD real están sincronizados. public/dashboard.html puede leer v_dashboard_renting, equipos_instalados, equipos_retirados, facturacion_sitios y profiles sin errores de "relación no existe". Siempre inspeccionar el esquema real antes de dar por hecho qué tablas existentes.
