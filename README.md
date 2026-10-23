@@ -1,5 +1,7 @@
 # Dielsa - Rentec 2026 - Dashboard Multi-Plaza
 
+> **Estado actual (2026-10-23):** La aplicación activa es `index.html` en la raíz, servida por `server.py` en `http://localhost:8000/`. El stack Next.js descrito en este documento (`src/`, `package.json`) es legacy y no está en uso. Ver `README_INFRAESTRUCTURA.md`.
+
 Sistema de gestión de instalaciones energéticas para plazas comerciales, desarrollado con **Next.js 14**, **Supabase (PostgreSQL)** y **Tailwind CSS**.
 
 ## 🏗️ Arquitectura

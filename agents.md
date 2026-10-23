@@ -83,6 +83,7 @@ Cuando un script da error:
 ## 2026-10-20 - [Archivos Duplicados]: index.html y public/dashboard.html son DOS archivos distintos
 - **Aprendizaje:** El proyecto tiene DOS archivos HTML independientes casi idénticos: `index.html` (raíz, ~244KB, es el que el usuario abre) y `public/dashboard.html` (~227KB). Aplicar cambios solo a uno causa la confusión "no veo cambios".
 - **Consecuencia práctica:** TODO cambio visual o funcional debe aplicarse a AMBOS archivos. Verificar con grep de patrones únicos en ambos antes de reportar un cambio como terminado.
+- **Nota (2026-10-23):** Regla superada. public/dashboard.html se elimino del arbol de trabajo (recuperable en git, commit 6c3009a); la unica entrada es index.html en la raiz. Ver el aprendizaje [Acceso unico en raiz].
 
 ## 2026-10-20 - [Verificación Anti-Caché]: Confirmar cambios con grep sobre el contenido servido
 - **Aprendizaje:** Para verificar un cambio, no basta reiniciar el server: consultar el contenido HTTP real y buscar patrones únicos con `(Invoke-WebRequest -Uri '...' -UseBasicParsing).Content.IndexOf('patrón')`. El server.py envía headers no-cache, pero eso no protege contra el caché del navegador del usuario.
@@ -105,4 +106,16 @@ Cuando un script da error:
 - **Consecuencia práctica:** Al crear nuevos KPIs o secciones, incluir siempre un emoji descriptivo y una clase `acento-*`. Verificar con regex `<div class="label">[A-Za-z]` y `<h2>[A-Za-z]` que arroje 0 coincidencias.
 
 ---
-- **Consecuencia práctica:** Ahora el repositorio y la BD real están sincronizados. public/dashboard.html puede leer v_dashboard_renting, equipos_instalados, equipos_retirados, facturacion_sitios y profiles sin errores de "relación no existe". Siempre inspeccionar el esquema real antes de dar por hecho qué tablas existentes.
+- **Consecuencia práctica:** Ahora el repositorio y la BD real están sincronizados. index.html puede leer v_dashboard_renting, equipos_instalados, equipos_retirados, facturacion_sitios y profiles sin errores de "relación no existe". Siempre inspeccionar el esquema real antes de dar por hecho qué tablas existentes.
+
+## 2026-10-23 - [php2shell y exposición real del stack]: auditoría de vulnerabilidad
+- **Aprendizaje:** PHP2Shell (CVE-2026-109618/109619, CVSS 9.2, RCE no autenticado, parche en PHP 8.5.12/8.4.27/8.3.36/8.2.35) NO aplica al proyecto: 0 archivos .php y ningún Apache/nginx/PHP-FPM en escucha. Existe PHP 8.5.0 CLI en C:\php (binario vulnerable, pero sin SAPI web). El riesgo real es Next.js 14.2.0: `npm audit` reporta 1 critical (next: RCE no autenticado en Image Optimization API y en servidores Windows, bypass de middleware, SSRF) y 9 high; fix no-major a 14.2.35. Además `server.py` escucha en 0.0.0.0:8000 y sirve `.` completo, exponiendo `.env` con SUPABASE_SERVICE_ROLE_KEY a la LAN.
+- **Consecuencia práctica:** Antes de opinar sobre un CVE: inventariar archivos del stack, servicios en escucha (`Get-NetTCPConnection -State Listen`) y versiones reales. Resuelto: next 15.5.28 (la linea 14.x esta EOL y 14.2.35 NO corrige CVE-2026-75604); exigio `await cookies()` en src/lib/supabase/server.ts y `npm run build` pasa sin errores. server.py escucha solo en 127.0.0.1, sin listado de directorios y con bloqueo de dotfiles (verificado: /.env y /.git/config dan 404). Quedan 3 high sin parche en el registro npm, todos por xlsx 0.18.5 (prototype pollution/ReDoS, solo usado en scripts ETL locales).
+
+## 2026-10-23 - [Acceso unico en raiz]: index.html es la unica entrada
+- **Aprendizaje:** Se unifico la aplicacion en `index.html` en la raiz. `server.py` sirve el directorio raiz, por lo que `/` resuelve a `index.html`; las URLs antiguas `/dashboard.html` y `/public/dashboard.html` redirigen a `/`. `public/dashboard.html` se elimino del arbol de trabajo tras verificar que no tenia codigo exclusivo; queda en el historial de git (commit `6c3009a`). Ademas, `server.py` solo expone `/`, `/index.html` y `/public/*`, y bloquea dotfiles (`.env`, `.git`).
+- **Consecuencia practica:** Todo cambio visual o funcional se aplica SOLO a `index.html` en la raiz. `public/` conserva unicamente assets (`config.js`, logos, PWA). Abrir `http://localhost:8000/` y hacer Ctrl+F5 tras cada cambio.
+
+## 2026-10-23 - [Limpieza legacy_static]: copia antigua eliminada sin pérdida funcional
+- **Aprendizaje:** `legacy_static/dashboard.html` se eliminó tras comparar hash y contenido contra `index.html`: 0 funciones exclusivas, las mismas 12 tablas/vistas de Supabase y sin RPC ni localStorage propios. Sus IDs únicos eran los campos fijos UPS/Regulador, reemplazados por la captura dinámica de `index.html`. La copia es recuperable con `git show 6c3009a:public/dashboard.html`.
+- **Consecuencia práctica:** No mantener copias HTML en el árbol de trabajo; el historial de git es el archivo. La única fuente actual es `index.html` en la raíz. Las menciones históricas a `public/dashboard.html` en `learning.md` son registros del pasado.

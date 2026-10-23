@@ -31,3 +31,9 @@
 - **Supabase Auth**: Usa emails ficticios @local.test para autenticación
 - **Tabla usuarios**: Campo `email` almacena solo username (sin dominio)
 - **Archivos actualizados**: README.md, src/app/(auth)/login/page.tsx, supabase/seed.sql
+
+## 2026-10-23 - Acceso único en raíz
+- **Decisión**: La aplicación se sirve desde la raíz con `index.html` como única entrada; se abandona `public/dashboard.html`.
+- **Cambios**: `server.py` redirige `/dashboard.html` y `/public/dashboard.html` a `/` y solo expone `/`, `/index.html` y `/public/*`, bloqueando dotfiles y el resto del proyecto; la copia duplicada se movió a `legacy_static/dashboard.html` y luego se eliminó; se actualizaron `README.md`, `README_INFRAESTRUCTURA.md` y la memoria del agente.
+- **Limpieza**: `legacy_static/dashboard.html` eliminado tras verificar 0 funciones exclusivas y las mismas 12 tablas/vistas que `index.html`; recuperable con `git show 6c3009a:public/dashboard.html`.
+- **Verificación**: `/`, `/index.html` y `/public/config.js` responden 200; las URLs antiguas responden 302 hacia `/`; `/.env`, `/server.py` y `/fuentes/` responden 404.
