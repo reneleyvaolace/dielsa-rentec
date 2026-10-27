@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tail -5 activity.log 2>/dev/null || ls activity.log 2>/dev/null || echo \"no activity.log\")"
+    ]
+  }
+}

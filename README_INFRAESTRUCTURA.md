@@ -4,27 +4,19 @@
 
 Esta es la infraestructura en producción. No modificar sin coordinación.
 
-La aplicación tiene una **única entrada**: `index.html` en la raíz del proyecto, servida por `server.py` en `http://localhost:8000/`. La copia anterior en `public/dashboard.html` quedó retirada y eliminada del árbol de trabajo el 2026-10-23; se conserva únicamente en el historial de git (commit `6c3009a`).
+La aplicación tiene una **única entrada**: `index.html` en la raíz del proyecto, servida por `server.py` en `http://localhost:8080/` (puerto configurable: `python server.py 8001`). La copia anterior en `public/dashboard.html` quedó retirada y eliminada del árbol de trabajo el 2026-10-23; se conserva únicamente en el historial de git (commit `6c3009a`).
 
 | Archivo / Carpeta | Propósito |
 |-------------------|-----------|
-| `server.py` | Servidor HTTP estático (puerto 8000). Sirve únicamente `/`, `/index.html` y `/public/*`; genera `public/config.js` desde `.env`, redirige `/dashboard.html` y `/public/dashboard.html` a `/`, y bloquea dotfiles (`.env`, `.git`, etc.) y el resto de archivos del proyecto. |
+| `server.py` | Servidor HTTP estático (puerto 8080 por defecto, configurable por argumento). Sirve únicamente `/`, `/index.html` y `/public/*`; genera `public/config.js` desde `.env`, redirige `/dashboard.html` y `/public/dashboard.html` a `/`, y bloquea dotfiles (`.env`, `.git`, etc.) y el resto de archivos del proyecto. |
 | `index.html` | **Única entrada de la aplicación.** Dashboard HTML con autenticación, KPIs, gráficas y tablas. Conecta a Supabase vía `@supabase/supabase-js@2` (CDN). |
 | `public/config.js` | Configuración de Supabase generada por `server.py` (URL + ANON_KEY desde `.env`). `index.html` la referencia como `public/config.js`. |
 | `public/logo-*.png` | Logos usados por `index.html`. |
 | `public/icons/`, `public/manifest.json`, `public/sw.js` | Assets PWA heredados; `index.html` no registra el service worker ni enlaza el manifest actualmente. |
 | `supabase/fix_semaforo_funcion.sql` | Corrige función `calcular_color_semaforo` (`COUNT()` → `COUNT(*)`). |
-| `supabase/sync_tiendas_excel.sql` | Sincroniza 90 tiendas desde `Rene google form.xlsx` a Supabase. |
 | `supabase/recalcular_semaforo.sql` | Recalcula `color_semaforo` en las tiendas existentes. |
-| `supabase/sync_equipos_excel.sql` | Inserta 180 equipos instalados + 435 retirados en tablas 1:N. |
 | `supabase/verificar_dashboard.sql` | Verifica que `v_dashboard_renting` tenga los datos correctos. |
-| `fuentes/Rene google form.xlsx` | Excel fuente de verdad (90 tiendas, plaza Coatzacoalcos). |
-| `fuentes/sitios_tiendas_limpio.csv` | 90 tiendas limpias (regeneradas desde Excel). |
-| `fuentes/equipos_instalados_limpio.csv` | 180 equipos instalados limpios. |
-| `fuentes/equipos_retirados_limpio.csv` | 435 equipos retirados limpios. |
-| `scripts/generar_sync_tiendas.py` | Genera el SQL de sincronización de tiendas. |
-| `scripts/generar_sync_equipos.py` | Genera el SQL de sincronización de equipos. |
-| `scripts/regenerar_csvs_desde_excel.py` | Regenera los 3 CSVs limpios desde el Excel. |
+| `fuentes/Rene google form.xlsx` | Excel de referencia histórica (90 tiendas, plaza Coatzacoalcos). No se usa para sincronizar. |
 | `.env` | Credenciales de Supabase (NO tocar, no versionar). |
 
 ## Cómo levantar el servidor
@@ -35,21 +27,17 @@ Desde la raíz del proyecto:
 python server.py
 ```
 
-Luego abrir: `http://localhost:8000/`
+Luego abrir: `http://localhost:8080/`
 
 Las URLs antiguas `/dashboard.html` y `/public/dashboard.html` redirigen a `/`.
 
 Credenciales de prueba: `supervisor / password123`, `operador / password123`, `finanzas / password123`.
 
-## Cómo sincronizar datos a Supabase
+## Base de datos
 
-En **Supabase Dashboard > SQL Editor**, ejecutar en este orden:
+Supabase es la fuente de verdad operativa. Los cambios de tiendas, equipos y facturación se realizan desde la aplicación. Los Excel de `fuentes/` son solo referencia histórica y no se sincronizan.
 
-1. `supabase/fix_semaforo_funcion.sql`
-2. `supabase/sync_tiendas_excel.sql`
-3. `supabase/recalcular_semaforo.sql`
-4. `supabase/sync_equipos_excel.sql`
-5. `supabase/verificar_dashboard.sql`
+Los scripts SQL de `supabase/` son mantenimiento puntual (semáforo y verificaciones). Antes de ejecutar cualquiera, revisarlo y aplicarlo en **Supabase Dashboard > SQL Editor**.
 
 ## Qué es LEGACY (no se usa)
 

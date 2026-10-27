@@ -1,6 +1,6 @@
 # Dielsa - Rentec 2026 - Dashboard Multi-Plaza
 
-> **Estado actual (2026-10-23):** La aplicación activa es `index.html` en la raíz, servida por `server.py` en `http://localhost:8000/`. El stack Next.js descrito en este documento (`src/`, `package.json`) es legacy y no está en uso. Ver `README_INFRAESTRUCTURA.md`.
+> **Estado actual (2026-10-23):** La aplicación activa es `index.html` en la raíz, servida por `server.py` en `http://localhost:8080/` (puerto configurable: `python server.py 8001`). El stack Next.js descrito en este documento (`src/`, `package.json`) es legacy y no está en uso. Ver `README_INFRAESTRUCTURA.md`.
 
 Sistema de gestión de instalaciones energéticas para plazas comerciales, desarrollado con **Next.js 14**, **Supabase (PostgreSQL)** y **Tailwind CSS**.
 
@@ -97,13 +97,8 @@ ON CONFLICT (email) DO NOTHING;
    ```
 4. Deploy
 
-#### 4. (Opcional) Cargar datos Excel
-```bash
-npm install
-cp .env.example .env
-# Editar .env con credenciales Supabase
-npm run etl
-```
+#### 4. Datos de referencia
+Los archivos de `fuentes/` son material de referencia histórica. No se sincronizan con la base de datos: Supabase es la fuente de verdad operativa y los cambios se realizan desde la aplicación.
 
 ## 📁 Estructura del Proyecto
 
@@ -112,8 +107,6 @@ npm run etl
 ├── supabase/
 │   ├── schema.sql          # Esquema BD + RLS + Vistas KPI
 │   └── seed.sql            # 98 tiendas Poza Rica + cuadrillas
-├── scripts/
-│   └── etl.ts              # Parser Excel → Supabase (idempotente)
 ├── src/
 │   ├── app/
 │   │   ├── (auth)/login/   # Login page
@@ -170,14 +163,11 @@ npm run type-check
 
 # Lint
 npm run lint
-
-# ETL (cargar Excel a Supabase)
-npm run etl
 ```
 
 ## 🔄 Flujo de Datos
 
-1. **Excel Source** → `scripts/etl.ts` → **Supabase Postgres**
+1. **Supabase Postgres** es la fuente de verdad operativa; los Excel de `fuentes/` son solo referencia histórica.
 2. **Supabase** → **Next.js Server Components** → **Dashboard UI**
 3. **Operador/Finanzas** editan → **Supabase** (RLS protege por rol)
 4. **Reportes** → **SheetJS** → **Excel Download**

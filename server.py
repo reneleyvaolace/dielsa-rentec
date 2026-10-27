@@ -2,9 +2,11 @@ import http.server
 import socketserver
 import os
 import re
+import sys
 import urllib.parse
 
-PORT = 8000
+# Puerto configurable: `python server.py 8001`. Por defecto 8080 (el 8000 lo usa otro proyecto).
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
 
 # Leer .env y extraer claves de Supabase
 env_path = os.path.join(os.path.dirname(__file__), '.env')

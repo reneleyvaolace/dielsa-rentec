@@ -45,10 +45,31 @@ END $$;
 -- TABLAS PRINCIPALES
 -- ============================================================================
 
+CREATE TABLE IF NOT EXISTS estados (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nombre VARCHAR(100) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS estados_nombre_lower_key
+    ON estados (LOWER(nombre));
+
+CREATE TABLE IF NOT EXISTS localidades (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    estado_id UUID NOT NULL REFERENCES estados(id) ON DELETE RESTRICT,
+    nombre VARCHAR(150) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT localidades_estado_nombre_key UNIQUE (estado_id, nombre)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS localidades_estado_nombre_lower_key
+    ON localidades (estado_id, LOWER(nombre));
+
 CREATE TABLE IF NOT EXISTS plazas (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     nombre VARCHAR(100) NOT NULL UNIQUE,
     region VARCHAR(100) NOT NULL,
+    localidad_id UUID REFERENCES localidades(id) ON DELETE SET NULL,
     estado plaza_estado DEFAULT 'pendiente',
     fecha_inicio DATE,
     fecha_fin_estimada DATE,
@@ -56,6 +77,8 @@ CREATE TABLE IF NOT EXISTS plazas (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS idx_plazas_localidad ON plazas (localidad_id);
 
 CREATE TABLE IF NOT EXISTS cuadrillas (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -66,6 +89,34 @@ CREATE TABLE IF NOT EXISTS cuadrillas (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- ============================================================================
+-- TABLA: CUADRILLAS DE TRABAJO (asignación real usada por index.html)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS cuadrillas_trabajo (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    nombre_cuadrilla VARCHAR(100) NOT NULL,
+    responsable_nombre VARCHAR(200) NOT NULL,
+    region VARCHAR(100),
+    plaza VARCHAR(100),
+    tienda_cr VARCHAR(20),
+    tienda_nombre VARCHAR(150),
+    activo BOOLEAN DEFAULT TRUE,
+    fecha_asignacion TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_cuadrillas_trabajo_responsable ON cuadrillas_trabajo(responsable_nombre);
+CREATE INDEX IF NOT EXISTS idx_cuadrillas_trabajo_plaza ON cuadrillas_trabajo(plaza);
+CREATE INDEX IF NOT EXISTS idx_cuadrillas_trabajo_cr ON cuadrillas_trabajo(tienda_cr);
+CREATE INDEX IF NOT EXISTS idx_cuadrillas_trabajo_activo ON cuadrillas_trabajo(activo);
+
+COMMENT ON TABLE cuadrillas_trabajo IS 'Asignación de cuadrillas de trabajo a plazas/tiendas/CR';
+COMMENT ON COLUMN cuadrillas_trabajo.nombre_cuadrilla IS 'Nombre de la cuadrilla (ej: Cuadrilla Marín, Cuadrilla Alfa)';
+COMMENT ON COLUMN cuadrillas_trabajo.responsable_nombre IS 'Nombre del oficial responsable';
+COMMENT ON COLUMN cuadrillas_trabajo.tienda_cr IS 'CR de la tienda asignada';
+COMMENT ON COLUMN cuadrillas_trabajo.tienda_nombre IS 'Nombre de la tienda asignada';
 
 CREATE TABLE IF NOT EXISTS responsables (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -120,8 +171,7 @@ CREATE TABLE IF NOT EXISTS tiendas (
     color_semaforo TEXT DEFAULT 'Rojo',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(plaza_id, numero_orden),
-    UNIQUE(plaza_id, cr)
+    UNIQUE(plaza_id, numero_orden)
 );
 
 -- ============================================================================
@@ -211,7 +261,7 @@ CREATE TABLE IF NOT EXISTS catalogo_equipos (
 
 CREATE TABLE IF NOT EXISTS sitios_tiendas (
     id BIGSERIAL PRIMARY KEY,
-    tienda_id UUID REFERENCES tiendas(id) ON DELETE CASCADE,
+    tienda UUID REFERENCES tiendas(id) ON DELETE CASCADE,
     sitio_externo_id TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -281,6 +331,21 @@ DROP TRIGGER IF EXISTS update_tiendas_updated_at ON tiendas;
 CREATE TRIGGER update_tiendas_updated_at BEFORE UPDATE ON tiendas FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 DROP TRIGGER IF EXISTS update_usuarios_updated_at ON usuarios;
 CREATE TRIGGER update_usuarios_updated_at BEFORE UPDATE ON usuarios FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Facturación inicial automática al crear una tienda
+CREATE OR REPLACE FUNCTION crear_facturacion_inicial()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO facturacion_sitios (sitio_id, estado_factura, monto_factura)
+    VALUES (NEW.id, 'Pendiente', 0)
+    ON CONFLICT (sitio_id) DO NOTHING;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_facturacion_inicial ON tiendas;
+CREATE TRIGGER trg_facturacion_inicial AFTER INSERT ON tiendas
+FOR EACH ROW EXECUTE FUNCTION crear_facturacion_inicial();
 
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS)
@@ -610,11 +675,30 @@ LEFT JOIN (
 LEFT JOIN facturacion_sitios f ON f.sitio_id = t.id;
 
 -- ============================================================================
--- DATOS SEMILLA - PLAZA POZA RICA
+-- DATOS SEMILLA - CATÁLOGOS GEOGRÁFICOS Y PLAZA POZA RICA
 -- ============================================================================
+INSERT INTO estados (nombre)
+VALUES ('Veracruz')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO localidades (estado_id, nombre)
+SELECT e.id, v.nombre
+FROM estados e
+CROSS JOIN (VALUES ('Coatzacoalcos'), ('Poza Rica')) AS v(nombre)
+WHERE LOWER(e.nombre) = 'veracruz'
+ON CONFLICT DO NOTHING;
+
 INSERT INTO plazas (nombre, region, estado, fecha_inicio) VALUES
 ('Poza Rica', 'Veracruz', 'en_progreso', '2026-01-15')
 ON CONFLICT (nombre) DO NOTHING;
+
+UPDATE plazas p
+SET localidad_id = l.id
+FROM localidades l
+JOIN estados e ON e.id = l.estado_id
+WHERE p.localidad_id IS NULL
+  AND LOWER(TRIM(p.region)) = LOWER(e.nombre)
+  AND LOWER(TRIM(p.nombre)) = LOWER(l.nombre);
 
 DO $$
 DECLARE
