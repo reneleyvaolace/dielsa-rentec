@@ -73,10 +73,7 @@ supabase/seed.sql
 #### 2. Configurar Auth
 - Authentication > Providers > Email: **Enable**
 - Authentication > Settings > Site URL: `https://tu-app.vercel.app`
-- Crear 3 usuarios en Authentication > Users (usar email ficticio para Supabase Auth):
-  - `supervisor@local.test` / password123
-  - `operador@local.test` / password123
-  - `finanzas@local.test` / password123
+- Usuarios en Authentication > Users (usar email ficticio para Supabase Auth):
 - Copiar UUIDs y ejecutar en SQL Editor (usuarios del sistema usan solo username):
 ```sql
 INSERT INTO usuarios (supabase_auth_id, email, nombre_completo, role, plaza_id) VALUES
