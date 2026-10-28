@@ -385,13 +385,27 @@ CREATE POLICY "supervisor_all_equipos_instalados" ON equipos_instalados FOR ALL 
 CREATE POLICY "supervisor_all_equipos_retirados" ON equipos_retirados FOR ALL USING (
     EXISTS (SELECT 1 FROM usuarios WHERE supabase_auth_id = auth.uid() AND role = 'supervisor')
 );
-CREATE POLICY "supervisor_all_facturacion_sitios" ON facturacion_sitios FOR ALL USING (
+CREATE POLICY "supervisor_all_facturacion_sitios" ON facturacion_sitios
+    FOR ALL
+    USING (
+        EXISTS (SELECT 1 FROM usuarios WHERE supabase_auth_id = auth.uid() AND role = 'supervisor')
+    )
+    WITH CHECK (
+        EXISTS (SELECT 1 FROM usuarios WHERE supabase_auth_id = auth.uid() AND role = 'supervisor')
+    );
+
+CREATE POLICY "finanzas_all_facturacion_sitios" ON facturacion_sitios
+    FOR ALL
+    USING (
+        EXISTS (SELECT 1 FROM usuarios WHERE supabase_auth_id = auth.uid() AND role = 'finanzas')
+    )
+    WITH CHECK (
+        EXISTS (SELECT 1 FROM usuarios WHERE supabase_auth_id = auth.uid() AND role = 'finanzas')
+    );
+CREATE POLICY "supervisor_all_costes" ON costes FOR ALL USING (
     EXISTS (SELECT 1 FROM usuarios WHERE supabase_auth_id = auth.uid() AND role = 'supervisor')
 );
 CREATE POLICY "supervisor_all_presupuestos" ON presupuestos FOR ALL USING (
-    EXISTS (SELECT 1 FROM usuarios WHERE supabase_auth_id = auth.uid() AND role = 'supervisor')
-);
-CREATE POLICY "supervisor_all_costes" ON costes FOR ALL USING (
     EXISTS (SELECT 1 FROM usuarios WHERE supabase_auth_id = auth.uid() AND role = 'supervisor')
 );
 

@@ -219,3 +219,9 @@ Next.js 14.2 advierte que `themeColor` en metadata debe moverse a `viewport` exp
 ## 2026-10-27 - [Retiro de Next.js]: eliminacion del vestigio no utilizado
 - **Aprendizaje:** Se retiraron `src/`, `next.config.js`, `next-env.d.ts`, `postcss.config.js`, `tailwind.config.ts`, `vercel.json`, `.next/` y las dependencias de Next.js/React/Tailwind de `package.json`. La aplicacion operativa es `index.html` + `server.py`; no hay build de frontend.
 - **Consecuencia practica:** El proyecto queda como SPA monolítica estatica servida por `server.py` en localhost:8080. No hay comandos npm de build/lint/type-check; solo `npm run serve` (python server.py).
+
+## 2026-10-27 - [Fix RLS facturacion_sitios]: upsert bloqueado al guardar monto/estado
+- **Aprendizaje:** Finanzas recibía `new row violates row-level security policy for table "facturacion_sitios"` en `guardarMontoFactura()` porque la política no tenía `WITH CHECK` y además estaba ligada a `usuarios.plaza_id` contra `tiendas` para esa tabla. Supervisor también necesitaba `WITH CHECK` explícito. Se aplicó en Supabase:
+  - `supervisor_all_facturacion_sitios`: `USING + WITH CHECK` por `auth.uid()` y `role = 'supervisor'`.
+  - `finanzas_all_facturacion_sitios`: `USING + WITH CHECK` por `auth.uid()` y `role = 'finanzas'`, sin restricción de plaza.
+- **Consecuencia práctica:** El módulo de facturación puede crear/actualizar registros vía `upsert` desde el frontend sin error 42501. El schema local se sincronizó en `supabase/schema.sql` y se agregó `supabase/rls_facturacion_fix.sql` como respaldo ejecutable.
