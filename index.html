@@ -2145,7 +2145,9 @@
                             </div>
                             <div class="form-group">
                                 <label>CR de Tienda</label>
-                                <input type="text" id="cuadrillaCR" placeholder="Ej: 50R7U">
+                                <select id="cuadrillaCR">
+                                    <option value="">-- Seleccionar CR --</option>
+                                </select>
                             </div>
                             <div class="form-group">
                                 <label>Nombre de Tienda</label>
@@ -5640,7 +5642,7 @@
     }
 
     async function cargarOpcionesCuadrilla() {
-        if (!currentClient) return;
+        if (!currentClient) return null;
         try {
             const { data, error } = await currentClient
                 .from('v_dashboard_renting')
@@ -5648,11 +5650,18 @@
                 .not('region', 'is', null);
             if (error) throw error;
 
+            console.log('DEBUG cargarOpcionesCuadrilla v_dashboard:', {count: data?.length, sample: data?.slice(0,3)});
+
             const regiones = [...new Set((data || []).map(r => r.region).filter(Boolean))].sort();
             const plazas = [...new Set((data || []).map(r => r.plaza_nombre).filter(Boolean))].sort();
 
             const selRegion = document.getElementById('cuadrillaRegion');
             const selPlaza = document.getElementById('cuadrillaPlaza');
+
+            if (!selRegion || !selPlaza) {
+                console.warn('DEBUG selects cuadrilla no encontrados');
+                return null;
+            }
 
             selRegion.innerHTML = '<option value="">-- Seleccionar región --</option>';
             regiones.forEach(r => {
@@ -5669,19 +5678,65 @@
                 o.textContent = p;
                 selPlaza.appendChild(o);
             });
+
+            console.log('DEBUG cargarOpcionesCuadrilla plazas:', plazas);
+
+            // Cargar mapa de plaza → CRs disponibles desde tiendas
+            const { data: tiendas, error: errTiendas } = await currentClient
+                .from('tiendas')
+                .select('plaza_id, cr')
+                .not('cr', 'is', null)
+                .not('plaza_id', 'is', null);
+            if (errTiendas) throw errTiendas;
+
+            const crPorPlaza = {};
+            (tiendas || []).forEach(t => {
+                if (!crPorPlaza[t.plaza_id]) crPorPlaza[t.plaza_id] = [];
+                if (t.cr && !crPorPlaza[t.plaza_id].includes(t.cr)) {
+                    crPorPlaza[t.plaza_id].push(t.cr);
+                }
+            });
+
+            const { data: plazasData, error: errPlazas } = await currentClient
+                .from('plazas')
+                .select('id, nombre');
+            if (errPlazas) throw errPlazas;
+
+            const plazaIdPorNombre = {};
+            (plazasData || []).forEach(p => {
+                plazaIdPorNombre[p.nombre] = p.id;
+            });
+
+            const crPorPlazaNombre = {};
+            plazas.forEach(nombre => {
+                const pid = plazaIdPorNombre[nombre];
+                crPorPlazaNombre[nombre] = (crPorPlaza[pid] || []).sort();
+            });
+
+            // Evento al cambiar plaza: recargar CRs
+            selPlaza.onchange = () => {
+                const selCR = document.getElementById('cuadrillaCR');
+                const nombrePlaza = selPlaza.value;
+                const lista = (crPorPlazaNombre[nombrePlaza]) || [];
+                selCR.innerHTML = '<option value="">-- Seleccionar CR --</option>' +
+                    lista.map(cr => `<option value="${cr}">${cr}</option>`).join('');
+            };
+
+            return crPorPlazaNombre;
         } catch (err) {
             console.error('Error cargando opciones de cuadrilla:', err);
+            return null;
         }
     }
 
-    function nuevaCuadrilla() {
+    async function nuevaCuadrilla() {
         document.getElementById('cuadrillaId').value = '';
         document.getElementById('formCuadrilla').reset();
         document.getElementById('cuadrillaEstado').value = 'true';
         document.getElementById('modalCuadrillaTitulo').textContent = 'Nueva Cuadrilla';
         document.getElementById('mensajeCuadrilla').style.display = 'none';
         document.getElementById('modalCuadrilla').style.display = 'flex';
-        cargarOpcionesCuadrilla();
+        await cargarOpcionesCuadrilla();
     }
 
     function cerrarModalCuadrilla() {
@@ -6068,7 +6123,14 @@
             document.getElementById('cuadrillaResponsable').value = data.responsable_nombre || '';
             document.getElementById('cuadrillaRegion').value = data.region || '';
             document.getElementById('cuadrillaPlaza').value = data.plaza || '';
-            document.getElementById('cuadrillaCR').value = data.tienda_cr || '';
+
+            // Cargar CRs para la plaza y seleccionar el guardado
+            const selPlaza = document.getElementById('cuadrillaPlaza');
+            if (selPlaza.onchange) selPlaza.onchange();
+            if (data.tienda_cr) {
+                document.getElementById('cuadrillaCR').value = data.tienda_cr || '';
+            }
+
             document.getElementById('cuadrillaTienda').value = data.tienda_nombre || '';
             document.getElementById('cuadrillaEstado').value = data.activo !== false ? 'true' : 'false';
             document.getElementById('modalCuadrillaTitulo').textContent = 'Editar Cuadrilla';
@@ -6523,6 +6585,15 @@
                 plazas: (plazasRes && plazasRes.data) || [],
                 tiendas: (tiendasRes && tiendasRes.data) || []
             };
+
+            console.log('DEBUG catalogos:', {
+                estados: catalogosData.estados.length,
+                localidades: catalogosData.localidades.length,
+                plazas: catalogosData.plazas.length,
+                tiendas: catalogosData.tiendas.length,
+                plazasError: plazasRes && plazasRes.error,
+                estadosError: estadosRes && estadosRes.error
+            });
 
             const firstError = (estadosRes && estadosRes.error) || (localidadesRes && localidadesRes.error) ||
                 (plazasRes && plazasRes.error) || (tiendasRes && tiendasRes.error);
