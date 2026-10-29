@@ -4071,13 +4071,36 @@
                 cuadrillasCapturaData = cuad;
             }
 
+            // Si es OPERADOR, filtrar tiendas por su cuadrilla
+            let tiendasFiltradas = [];
+            if (userRole === 'OPERADOR') {
+                const { data: usuario } = await client
+                    .from('usuarios')
+                    .select('cuadrilla_id')
+                    .eq('supabase_auth_id', currentUser.id)
+                    .single();
+                
+                if (usuario && usuario.cuadrilla_id) {
+                    const cuadrilla = cuadrillasCapturaData.find(c => c.id === usuario.cuadrilla_id);
+                    if (cuadrilla && cuadrilla.tienda_cr) {
+                        const crAsignado = cuadrilla.tienda_cr.trim().toUpperCase();
+                        const { data: tiendasOp } = await client
+                            .from('tiendas')
+                            .select('id, cr, nombre_tienda, plaza_id')
+                            .ilike('cr', crAsignado)
+                            .order('cr');
+                        tiendasFiltradas = tiendasOp || [];
+                    }
+                }
+            }
+
             const { data: tiendas, error: e3 } = await client
                 .from('tiendas')
                 .select('id, cr, nombre_tienda, plaza_id')
                 .order('cr');
             if (!currentClient) return;
             if (!e3 && tiendas) {
-                tiendasData = tiendas;
+                tiendasData = tiendasFiltradas.length > 0 ? tiendasFiltradas : tiendas;
             }
 
             const selPlaza = document.getElementById('capturaPlaza');
@@ -4085,6 +4108,28 @@
                 selPlaza.dispatchEvent(new Event('change'));
             } else {
                 cargarCuadrillasCaptura('');
+            }
+
+            // Si es OPERADOR, preseleccionar plaza y cuadrilla
+            if (userRole === 'OPERADOR') {
+                const { data: usuario } = await client
+                    .from('usuarios')
+                    .select('cuadrilla_id')
+                    .eq('supabase_auth_id', currentUser.id)
+                    .single();
+                
+                if (usuario && usuario.cuadrilla_id) {
+                    const cuadrilla = cuadrillasCapturaData.find(c => c.id === usuario.cuadrilla_id);
+                    if (cuadrilla) {
+                        // Preseleccionar cuadrilla
+                        const selCuadrilla = document.getElementById('capturaCuadrilla');
+                        if (selCuadrilla) {
+                            const opciones = Array.from(selCuadrilla.options);
+                            const opcion = opciones.find(o => o.value === cuadrilla.nombre_cuadrilla);
+                            if (opcion) selCuadrilla.value = cuadrilla.nombre_cuadrilla;
+                        }
+                    }
+                }
             }
 
             // Inicializar 3 equipos base en el formulario de captura
@@ -4535,7 +4580,8 @@
                     fecha_instalacion: fecha || null,
                     observaciones: '',
                     factura_emitida_pagada: false,
-                    retirados: {}
+                    retirados: {},
+                    capturado_por: currentUser.id
                 })
                 .eq('id', tiendaId);
             if (errTienda) throw errTienda;
@@ -4602,6 +4648,17 @@
         // Botón en estado creación por defecto
         document.getElementById('btnGuardarUsuario').textContent = 'Crear Usuario';
         document.getElementById('inputUsuarioId').value = '';
+        // Inicializar campos según rol por defecto
+        actualizarCamposUsuarioPorRol(document.getElementById('inputRol').value);
+        
+        // Asegurar event listener para cambio de rol
+        const inputRol = document.getElementById('inputRol');
+        if (inputRol && !inputRol.dataset.listenerAttached) {
+            inputRol.addEventListener('change', function() {
+                actualizarCamposUsuarioPorRol(this.value);
+            });
+            inputRol.dataset.listenerAttached = 'true';
+        }
     }
 
     function cerrarModalUsuarios() {
@@ -4611,6 +4668,19 @@
         document.getElementById('mensajeUsuario').style.display = 'none';
         document.getElementById('btnGuardarUsuario').textContent = 'Crear Usuario';
         document.getElementById('inputPassword').required = true;
+    }
+
+    function actualizarCamposUsuarioPorRol(rol) {
+        const grupoPlaza = document.getElementById('inputPlaza').closest('.form-group');
+        const grupoCuadrilla = document.getElementById('grupoCuadrillaModal');
+        
+        if (rol === 'OPERADOR') {
+            if (grupoPlaza) grupoPlaza.style.display = 'none';
+            if (grupoCuadrilla) grupoCuadrilla.style.display = 'block';
+        } else {
+            if (grupoPlaza) grupoPlaza.style.display = 'block';
+            if (grupoCuadrilla) grupoCuadrilla.style.display = 'none';
+        }
     }
 
     async function cargarPlazasModal() {
@@ -4623,8 +4693,19 @@
                 const sel = document.getElementById('inputPlaza');
                 sel.innerHTML = '<option value="">Seleccionar plaza...</option>' + plazas.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
             }
+
+            // Cargar cuadrillas para el select de operadores
+            const { data: cuadrillas, error: errCuad } = await currentClient
+                .from('cuadrillas_trabajo')
+                .select('id, nombre_cuadrilla, plaza')
+                .eq('activo', true)
+                .order('nombre_cuadrilla');
+            if (!errCuad && cuadrillas) {
+                const selCuad = document.getElementById('inputCuadrilla');
+                selCuad.innerHTML = '<option value="">Seleccionar cuadrilla...</option>' + cuadrillas.map(c => `<option value="${c.id}">${c.nombre_cuadrilla} - ${c.plaza || ''}</option>`).join('');
+            }
         } catch (err) {
-            console.error('Error cargando plazas:', err);
+            console.error('Error cargando plazas/cuadrillas:', err);
         }
     }
 
@@ -4678,6 +4759,17 @@
             document.getElementById('inputRol').value = profile.rol;
             document.getElementById('inputPlaza').value = profile.plaza_id || '';
 
+            // Cargar cuadrilla del usuario si es OPERADOR
+            const { data: usuario } = await currentClient
+                .from('usuarios')
+                .select('cuadrilla_id')
+                .eq('supabase_auth_id', id)
+                .single();
+            document.getElementById('inputCuadrilla').value = usuario && usuario.cuadrilla_id ? usuario.cuadrilla_id : '';
+
+            // Mostrar/ocultar campos según rol
+            actualizarCamposUsuarioPorRol(profile.rol);
+
             document.getElementById('modalTitulo').textContent = 'Editar Usuario';
             document.getElementById('btnGuardarUsuario').textContent = 'Actualizar Usuario';
             document.getElementById('modalUsuarios').style.display = 'flex';
@@ -4699,24 +4791,50 @@
             const password = document.getElementById('inputPassword').value;
             const rol = document.getElementById('inputRol').value;
             const plazaId = document.getElementById('inputPlaza').value;
+            const cuadrillaId = document.getElementById('inputCuadrilla').value;
             const usuarioId = document.getElementById('inputUsuarioId').value;
 
-            if (!nombre || !email || !rol || !plazaId) {
+            if (!nombre || !email || !rol) {
                 throw new Error('Por complete todos los campos obligatorios');
+            }
+            if (rol === 'OPERADOR' && !cuadrillaId) {
+                throw new Error('Seleccione una cuadrilla para el operador');
+            }
+            if (rol !== 'OPERADOR' && !plazaId) {
+                throw new Error('Seleccione una plaza');
             }
 
             if (usuarioId) {
                 // Actualizar usuario existente
+                const updateData = {
+                    nombre_completo: nombre,
+                    email: email,
+                    rol: rol,
+                    plaza_id: rol === 'OPERADOR' ? null : plazaId
+                };
+
                 const { error: errUpdate } = await currentClient
                     .from('profiles')
-                    .update({
-                        nombre_completo: nombre,
-                        email: email,
-                        rol: rol,
-                        plaza_id: plazaId
-                    })
+                    .update(updateData)
                     .eq('id', usuarioId);
                 if (errUpdate) throw errUpdate;
+
+                // Actualizar cuadrilla en tabla usuarios
+                if (rol === 'OPERADOR') {
+                    const { data: usuarioExistente } = await currentClient
+                        .from('usuarios')
+                        .select('id')
+                        .eq('supabase_auth_id', usuarioId)
+                        .single();
+                    
+                    if (usuarioExistente) {
+                        const { error: errUsuario } = await currentClient
+                            .from('usuarios')
+                            .update({ cuadrilla_id: cuadrillaId })
+                            .eq('id', usuarioExistente.id);
+                        if (errUsuario) throw errUsuario;
+                    }
+                }
 
                 msg.className = 'mensaje-resultado exito';
                 msg.textContent = '✅ Usuario actualizado correctamente';
@@ -4740,9 +4858,24 @@
                             nombre_completo: nombre,
                             email: email,
                             rol: rol,
-                            plaza_id: plazaId
+                            plaza_id: rol === 'OPERADOR' ? null : plazaId
                         });
                     if (errProfile) throw errProfile;
+
+                    // Crear registro en usuarios si es OPERADOR
+                    if (rol === 'OPERADOR') {
+                        const { error: errUsuario } = await currentClient
+                            .from('usuarios')
+                            .insert({
+                                supabase_auth_id: authData.user.id,
+                                email: email,
+                                nombre_completo: nombre,
+                                role: 'operador',
+                                plaza_id: plazaId || null,
+                                cuadrilla_id: cuadrillaId || null
+                            });
+                        if (errUsuario) throw errUsuario;
+                    }
                 }
 
                 msg.className = 'mensaje-resultado exito';
@@ -8364,6 +8497,12 @@
                                 <option value="">Seleccionar plaza...</option>
                             </select>
                         </div>
+                        <div class="form-group" id="grupoCuadrillaModal" style="display:none;">
+                            <label>Cuadrilla Asignada</label>
+                            <select id="inputCuadrilla">
+                                <option value="">Seleccionar cuadrilla...</option>
+                            </select>
+                        </div>
                         <input type="hidden" id="inputUsuarioId">
                     </div>
                     <button type="submit" class="btn-guardar-captura" id="btnGuardarUsuario" style="margin-top:1rem; width:auto; padding:0.5rem 1.5rem;">
@@ -8683,4 +8822,15 @@
 
     </div>
 </body>
+<script>
+    // Event listener para mostrar/ocultar campos según rol en modal de usuarios
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputRol = document.getElementById('inputRol');
+        if (inputRol) {
+            inputRol.addEventListener('change', function() {
+                actualizarCamposUsuarioPorRol(this.value);
+            });
+        }
+    });
+</script>
 </html>
