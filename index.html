@@ -5684,16 +5684,20 @@
             // Cargar mapa de plaza → CRs disponibles desde tiendas
             const { data: tiendas, error: errTiendas } = await currentClient
                 .from('tiendas')
-                .select('plaza_id, cr')
+                .select('plaza_id, cr, nombre_tienda')
                 .not('cr', 'is', null)
                 .not('plaza_id', 'is', null);
             if (errTiendas) throw errTiendas;
 
             const crPorPlaza = {};
+            const nombrePorCr = {};
             (tiendas || []).forEach(t => {
                 if (!crPorPlaza[t.plaza_id]) crPorPlaza[t.plaza_id] = [];
                 if (t.cr && !crPorPlaza[t.plaza_id].includes(t.cr)) {
                     crPorPlaza[t.plaza_id].push(t.cr);
+                }
+                if (t.cr && t.nombre_tienda) {
+                    nombrePorCr[t.cr.trim().toUpperCase()] = t.nombre_tienda;
                 }
             });
 
@@ -5720,6 +5724,19 @@
                 const lista = (crPorPlazaNombre[nombrePlaza]) || [];
                 selCR.innerHTML = '<option value="">-- Seleccionar CR --</option>' +
                     lista.map(cr => `<option value="${cr}">${cr}</option>`).join('');
+                document.getElementById('cuadrillaTienda').value = '';
+            };
+
+            // Evento al cambiar CR: autocompletar nombre de tienda
+            const selCR = document.getElementById('cuadrillaCR');
+            const tiendaInput = document.getElementById('cuadrillaTienda');
+            selCR.onchange = () => {
+                const cr = (selCR.value || '').trim().toUpperCase();
+                if (cr && nombrePorCr[cr]) {
+                    tiendaInput.value = nombrePorCr[cr];
+                } else {
+                    tiendaInput.value = '';
+                }
             };
 
             return crPorPlazaNombre;
