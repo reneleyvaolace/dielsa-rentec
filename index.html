@@ -3071,7 +3071,7 @@
 
         // --- Métricas de pendientes: tiendas y equipos sin terminar ---
         const tiendasPendientes = tiendasUnicas.filter(f => f.color_semaforo !== 'Verde').length;
-        const equiposSinCapturar = equiposInstaladosData.length + equiposRetiradosData.length;
+        const equiposSinCapturar = equiposInstFiltrados.length + equiposRetFiltrados.length;
 
         document.getElementById('kpiTiendasPendientes').textContent = tiendasPendientes;
         document.getElementById('kpiTiendasPendientesSub').textContent = `${total - tiendasPendientes} de ${total} terminadas`;
@@ -3080,8 +3080,8 @@
         document.getElementById('kpiEquiposSinCapturarSub').textContent = 'Pendientes de captura en campo';
 
         // --- Métrica de eficiencia por equipos ---
-        const totalEquipos = equiposInstaladosData.length + equiposRetiradosData.length;
-        const equiposCapturados = equiposInstaladosData.filter(e => e.sitio_id).length + equiposRetiradosData.filter(e => e.sitio_id).length;
+        const totalEquipos = equiposInstFiltrados.length + equiposRetFiltrados.length;
+        const equiposCapturados = equiposInstFiltrados.filter(e => e.sitio_id).length + equiposRetFiltrados.filter(e => e.sitio_id).length;
         const eficienciaEquipos = totalEquipos > 0 ? Math.round((equiposCapturados / totalEquipos) * 100) : 0;
 
         document.getElementById('kpiEficienciaEquipos').textContent = `${eficienciaEquipos}%`;
@@ -3091,17 +3091,17 @@
         let datosErroneos = 0;
 
         // Equipos instalados sin número de serie (datos erróneos)
-        equiposInstaladosData.forEach(e => {
+        equiposInstFiltrados.forEach(e => {
             if (!e.numero_serie) datosErroneos++;
         });
 
         // Equipos retirados sin número de serie (datos erróneos)
-        equiposRetiradosData.forEach(e => {
+        equiposRetFiltrados.forEach(e => {
             if (!e.numero_serie) datosErroneos++;
         });
 
         // Equipos retirados con datos cruzados (serie parece descripción, placa parece serie)
-        equiposRetiradosData.forEach(e => {
+        equiposRetFiltrados.forEach(e => {
             if (!e.sitio_id && e.numero_serie && e.placa_activo_fijo) {
                 const serieEsDescripcion = e.numero_serie.length > 12 && !e.numero_serie.match(/^[A-Z0-9]{6,}$/);
                 const placaEsSerie = e.placa_activo_fijo.match(/^[A-Z0-9]{6,}$/);
