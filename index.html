@@ -3088,26 +3088,7 @@
         document.getElementById('kpiEficienciaEquiposSub').textContent = `${equiposCapturados} de ${totalEquipos} capturados`;
 
         // --- Métrica: Datos Erróneos (incidentes de datos que requieren revisión) ---
-        let datosErroneos = 0;
-
-        // Equipos instalados sin número de serie (datos erróneos)
-        equiposInstFiltrados.forEach(e => {
-            if (!e.numero_serie) datosErroneos++;
-        });
-
-        // Equipos retirados sin número de serie (datos erróneos)
-        equiposRetFiltrados.forEach(e => {
-            if (!e.numero_serie) datosErroneos++;
-        });
-
-        // Equipos retirados con datos cruzados (serie parece descripción, placa parece serie)
-        equiposRetFiltrados.forEach(e => {
-            if (!e.sitio_id && e.numero_serie && e.placa_activo_fijo) {
-                const serieEsDescripcion = e.numero_serie.length > 12 && !e.numero_serie.match(/^[A-Z0-9]{6,}$/);
-                const placaEsSerie = e.placa_activo_fijo.match(/^[A-Z0-9]{6,}$/);
-                if (serieEsDescripcion && placaEsSerie) datosErroneos++;
-            }
-        });
+        const datosErroneos = calcularDatosErroneos().length;
 
         document.getElementById('kpiDatosErroneos').textContent = datosErroneos;
         document.getElementById('kpiDatosErroneosSub').textContent = datosErroneos > 0 ? 'Requieren revisión manual' : 'Sin errores';
@@ -3140,7 +3121,7 @@
         }
 
         // Actualizar badge de pestaña Auditoría e Incidencias
-        actualizarBadgeAuditoria(datosErroneos);
+        actualizarBadgeAuditoria();
     }
 
     function renderTiendasPendientes(filas) {
@@ -3207,63 +3188,48 @@
         return userRole === 'SUPERVISOR' || userRole === 'COORDINADOR';
     }
 
-    function renderDatosErroneos() {
-        const tbody = document.getElementById('tblDatosErroneos');
-        tbody.innerHTML = '';
-
-        const puedeCorregir = puedeCorregirEquipos();
+    function calcularDatosErroneos() {
         const erroneos = [];
-
-        // Equipos instalados sin número de serie
         equiposInstaladosData.forEach(e => {
             if (!e.numero_serie) {
                 erroneos.push({
-                    id: e.id,
-                    tabla: 'equipos_instalados',
-                    tipo: e.tipo_equipo,
-                    descripcion: e.descripcion || '-',
-                    serie: e.numero_serie || '-',
-                    placa: e.placa_activo_fijo || '-',
-                    observacion: e.observaciones || '-',
+                    id: e.id, tabla: 'equipos_instalados', tipo: e.tipo_equipo,
+                    descripcion: e.descripcion || '-', serie: e.numero_serie || '-',
+                    placa: e.placa_activo_fijo || '-', observacion: e.observaciones || '-',
                     problema: 'Sin número de serie (no se puede asociar a tienda)'
                 });
             }
         });
-
-        // Equipos retirados sin número de serie
         equiposRetiradosData.forEach(e => {
             if (!e.numero_serie) {
                 erroneos.push({
-                    id: e.id,
-                    tabla: 'equipos_retirados',
-                    tipo: e.tipo_equipo,
-                    descripcion: e.descripcion || '-',
-                    serie: e.numero_serie || '-',
-                    placa: e.placa_activo_fijo || '-',
-                    observacion: e.condicion || '-',
+                    id: e.id, tabla: 'equipos_retirados', tipo: e.tipo_equipo,
+                    descripcion: e.descripcion || '-', serie: e.numero_serie || '-',
+                    placa: e.placa_activo_fijo || '-', observacion: e.condicion || '-',
                     problema: 'Sin número de serie (no se puede asociar a tienda)'
                 });
             }
-
-            // Detectar datos cruzados: la serie parece descripción (tiene texto largo) y placa parece serie
             if (!e.sitio_id && e.numero_serie && e.placa_activo_fijo) {
                 const serieEsDescripcion = e.numero_serie.length > 12 && !e.numero_serie.match(/^[A-Z0-9]{6,}$/);
                 const placaEsSerie = e.placa_activo_fijo.match(/^[A-Z0-9]{6,}$/);
                 if (serieEsDescripcion && placaEsSerie) {
                     erroneos.push({
-                        id: e.id,
-                        tabla: 'equipos_retirados',
-                        tipo: e.tipo_equipo,
-                        descripcion: e.descripcion || '-',
-                        serie: e.numero_serie || '-',
-                        placa: e.placa_activo_fijo || '-',
-                        observacion: e.condicion || '-',
+                        id: e.id, tabla: 'equipos_retirados', tipo: e.tipo_equipo,
+                        descripcion: e.descripcion || '-', serie: e.numero_serie || '-',
+                        placa: e.placa_activo_fijo || '-', observacion: e.condicion || '-',
                         problema: 'Datos cruzados: serie contiene descripción, placa contiene número de serie real'
                     });
                 }
             }
         });
+        return erroneos;
+    }
 
+    function renderDatosErroneos() {
+        const tbody = document.getElementById('tblDatosErroneos');
+        tbody.innerHTML = '';
+        const puedeCorregir = puedeCorregirEquipos();
+        const erroneos = calcularDatosErroneos();
         if (erroneos.length === 0) {
             tbody.innerHTML = '<tr><td colspan="8" class="text-center text-gray-500">No hay datos erróneos</td></tr>';
         } else {
@@ -3284,7 +3250,7 @@
         }
 
         // Actualizar badge de auditoría y contadores de acordeón
-        actualizarBadgeAuditoria(erroneos.length);
+        actualizarBadgeAuditoria();
     }
 
     // ============================================================
@@ -3305,9 +3271,7 @@
         `;
 
         const alertas = [];
-        let erroneosCount = 0;
-        equiposInstaladosData.forEach(e => { if (!e.sitio_id && !e.numero_serie) erroneosCount++; });
-        equiposRetiradosData.forEach(e => { if (!e.sitio_id && !e.numero_serie) erroneosCount++; });
+        const erroneosCount = calcularDatosErroneos().length;
         if (erroneosCount > 0) alertas.push({ icono: '⚠️', texto: `<strong>${erroneosCount}</strong> equipos con datos erróneos`, nivel: 'alto' });
         if (pendientes > 0) alertas.push({ icono: '🔴', texto: `<strong>${pendientes}</strong> tiendas sin avance (Rojo)`, nivel: pendientes > totalTiendas * 0.3 ? 'alto' : 'medio' });
         if (totalTiendas > 0 && equiposInstaladosData.length < totalTiendas) alertas.push({ icono: '🔌', texto: 'Equipos pendientes de captura en algunas tiendas', nivel: 'medio' });
@@ -5375,7 +5339,9 @@
     // ============================================================
     // ACTUALIZAR BADGE DE AUDITORÍA Y ACORDEONES
     // ============================================================
-    function actualizarBadgeAuditoria(datosErroneos) {
+    function actualizarBadgeAuditoria() {
+        const erroneos = calcularDatosErroneos();
+        const datosErroneos = erroneos.length;
         const badge = document.getElementById('badgeAuditoria');
         if (badge) {
             if (datosErroneos > 0) {
@@ -5392,7 +5358,7 @@
 
         const totalEquiposCapturarEl = document.getElementById('totalEquiposCapturar');
         if (totalEquiposCapturarEl) {
-            const equiposSinCapturar = (equiposInstaladosData.filter(e => !e.sitio_id).length) + 
+            const equiposSinCapturar = (equiposInstaladosData.filter(e => !e.sitio_id).length) +
                                        (equiposRetiradosData.filter(e => !e.sitio_id).length);
             totalEquiposCapturarEl.textContent = equiposSinCapturar;
         }
