@@ -4569,6 +4569,22 @@
             };
             const estadoDb = estadoMap[estatus.toLowerCase()] || 'no_empezada';
 
+            // Determinar cuadrilla_id para snapshot histórico
+            let cuadrillaId = null;
+            if (currentUser && currentUser.role === 'operador' && currentUser.cuadrilla_id) {
+                cuadrillaId = currentUser.cuadrilla_id;
+            } else if (cr) {
+                try {
+                    const { data: cuadrillaPorCR } = await currentClient
+                        .from('cuadrillas_trabajo')
+                        .select('id')
+                        .eq('tienda_cr', cr.toUpperCase())
+                        .eq('activo', true)
+                        .maybeSingle();
+                    if (cuadrillaPorCR) cuadrillaId = cuadrillaPorCR.id;
+                } catch {}
+            }
+
             const tiendaExistente = tiendasData.find(t => t.id === tiendaId);
             if (!tiendaExistente) throw new Error('La tienda seleccionada ya no existe. Recargue la página.');
             if (tiendaExistente.plaza_id !== plazaId) throw new Error('La tienda seleccionada no pertenece a la plaza.');
@@ -4583,7 +4599,8 @@
                     observaciones: '',
                     factura_emitida_pagada: false,
                     retirados: {},
-                    capturado_por: currentUser.id
+                    capturado_por: currentUser.id,
+                    cuadrilla_id: cuadrillaId
                 })
                 .eq('id', tiendaId);
             if (errTienda) throw errTienda;
@@ -4593,6 +4610,7 @@
             if (equiposInstalados.length > 0) {
                 equiposInstalados.forEach(eq => {
                     eq.sitio_id = sitioId;
+                    eq.cuadrilla_id = cuadrillaId;
                 });
                 const { error: errEqInst } = await currentClient.from('equipos_instalados').insert(equiposInstalados);
                 if (errEqInst) throw errEqInst;
@@ -4601,18 +4619,19 @@
             await currentClient.from('equipos_retirados').delete().eq('sitio_id', sitioId);
             const equiposRetirados = [];
             document.querySelectorAll('#filasRetirados .fila-retirado').forEach(fila => {
-                const tipo = fila.querySelector('select').value;
-                const desc = fila.children[1]?.value || '';
-                const serie = fila.children[2]?.value || '';
-                const placa = fila.children[3]?.value || '';
-                if (desc || serie || placa) {
+                const tipoRet = fila.querySelector('select')?.value;
+                const descRet = fila.children[1]?.value?.trim() || '';
+                const serieRet = fila.children[2]?.value?.trim() || '';
+                const placaRet = fila.children[3]?.value?.trim() || '';
+                if (descRet || serieRet || placaRet) {
                     equiposRetirados.push({
                         sitio_id: sitioId,
-                        tipo_equipo: tipo,
-                        descripcion: desc || tipo,
-                        numero_serie: serie || '',
-                        placa_activo_fijo: placa || '',
-                        condicion: 'Retirado'
+                        tipo_equipo: tipoRet,
+                        descripcion: descRet || tipoRet,
+                        numero_serie: serieRet || '',
+                        placa_activo_fijo: placaRet || '',
+                        condicion: 'Retirado',
+                        cuadrilla_id: cuadrillaId
                     });
                 }
             });
