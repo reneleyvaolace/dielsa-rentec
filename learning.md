@@ -1,5 +1,9 @@
 # Learning Log - Memoria del Agente
 
+## 2026-11-03 - [Puestos Operacionales de Cuadrilla]: Supervisor, Oficial, Ayudante, Eléctrico
+- **Aprendizaje:** Se agregaron los 4 puestos operacionales de cuadrilla al módulo de Cuadrillas: Supervisor de Cuadrilla, Oficial de Cuadrilla, Ayudante de Cuadrilla, Eléctrico de Cuadrilla. Se agregó columna `puesto` a la tabla `cuadrillas_trabajo` (con CHECK constraint para los 4 valores válidos). Se actualizó `index.html`: modal de cuadrilla con campo "Puesto del Responsable", tabla principal con columna "Puesto", modal de elemento con select de puestos actualizado, colores de badge por puesto. Se creó migración `supabase/add_puesto_cuadrillas_trabajo.sql` y se actualizó `supabase/schema.sql`.
+- **Consecuencia práctica:** El módulo de Cuadrillas ahora distingue el puesto operacional de cada miembro (no confundir con roles del sistema como Supervisor/Operador/Finanzas). Los datos de la imagen de personal (Unidad, GPS, Puesto, Nombre) pueden darse de alta como elementos de cuadrilla con sus respectivos puestos.
+
 ## 2026-11-02 - [Limpieza Next.js]: eliminación de rastros legacy
 - **Aprendizaje:** Se eliminaron del árbol de trabajo todos los archivos de Next.js legacy: `legacy_nextjs/`, `vercel.json` (raíz), `tsconfig.json`, `tsconfig.tsbuildinfo`, `.eslintrc.json`. Se actualizó `README_INFRAESTRUCTURA.md` (sección LEGACY reescrita) y `scripts/deploy.py` (comentarios y strings de Vercel → server.py). El proyecto queda como SPA HTML/JS puro (`index.html`) servido por `server.py` en localhost:8080, leyendo directamente de Supabase. No hay build de frontend ni despliegue a Vercel.
 - **Consecuencia práctica:** No quedan rastros activos de Next.js en el árbol de trabajo. `index.html` + `server.py` son la única arquitectura operativa. Las referencias a Next.js en `learning.md`, `historial.md` y `directivas/` son memoria histórica del proyecto, no archivos activos.

@@ -2054,7 +2054,8 @@
                             <thead>
                                 <tr>
                                     <th>Cuadrilla</th>
-                                    <th>Responsable / Oficial</th>
+                                    <th>Responsable</th>
+                                    <th>Puesto</th>
                                     <th>Región</th>
                                     <th>Plaza</th>
                                     <th>CR Tienda</th>
@@ -2082,11 +2083,12 @@
                                 <input type="text" id="elementoNombre" placeholder="Ej: Juan Pérez" required>
                             </div>
                             <div class="form-group">
-                                <label>Puesto <span style="color:#DC2626;">*</span></label>
+                                <label>Puesto Operacional <span style="color:#DC2626;">*</span></label>
                                 <select id="elementoPuesto" required>
-                                    <option value="jefe">Jefe</option>
-                                    <option value="tecnico">Técnico</option>
-                                    <option value="ayudante">Ayudante</option>
+                                    <option value="Supervisor de Cuadrilla">Supervisor de Cuadrilla</option>
+                                    <option value="Oficial de Cuadrilla">Oficial de Cuadrilla</option>
+                                    <option value="Ayudante de Cuadrilla">Ayudante de Cuadrilla</option>
+                                    <option value="Eléctrico de Cuadrilla">Eléctrico de Cuadrilla</option>
                                 </select>
                             </div>
                             <div class="form-group">
@@ -2131,7 +2133,16 @@
                             </div>
                             <div class="form-group">
                                 <label>Responsable / Oficial <span style="color:#DC2626;">*</span></label>
-                                <input type="text" id="cuadrillaResponsable" placeholder="Ej: Carlos, Marín, Javier" required>
+                                <input type="text" id="cuadrillaResponsable" placeholder="Ej: Carlos Marín" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Puesto del Responsable <span style="color:#DC2626;">*</span></label>
+                                <select id="cuadrillaPuesto" required>
+                                    <option value="Supervisor de Cuadrilla">Supervisor de Cuadrilla</option>
+                                    <option value="Oficial de Cuadrilla">Oficial de Cuadrilla</option>
+                                    <option value="Ayudante de Cuadrilla">Ayudante de Cuadrilla</option>
+                                    <option value="Eléctrico de Cuadrilla">Eléctrico de Cuadrilla</option>
+                                </select>
                             </div>
                             <div class="form-group" style="display:flex; gap:0.5rem;">
                                 <div style="flex:1;">
@@ -5400,6 +5411,7 @@
             tr.innerHTML = `
                 <td><strong>${c.nombre_cuadrilla || '-'}</strong></td>
                 <td>${c.responsable_nombre || '-'}</td>
+                <td><span class="${c.puesto ? 'badge-azul' : 'badge-gris'}">${c.puesto || '-'}</span></td>
                 <td>${c.region || '-'}</td>
                 <td>${c.plaza || '-'}</td>
                 <td>${c.tienda_cr || '-'}</td>
@@ -5772,7 +5784,7 @@
                 tbody.innerHTML = data.map(e => `
                     <tr>
                         <td>${e.nombre}</td>
-                        <td><span class="${e.puesto === 'jefe' ? 'badge-verde' : e.puesto === 'tecnico' ? 'badge-azul' : 'badge-amarron'}">${e.puesto}</span></td>
+                        <td><span class="${e.puesto === 'Supervisor de Cuadrilla' ? 'badge-verde' : e.puesto === 'Oficial de Cuadrilla' ? 'badge-azul' : e.puesto === 'Ayudante de Cuadrilla' ? 'badge-amarron' : 'badge-naranja'}">${e.puesto}</span></td>
                         <td>${e.telefono || '-'}</td>
                         <td><span class="${e.activo !== false ? 'badge-verde' : 'badge-rojo'}">${e.activo !== false ? 'Activo' : 'Inactivo'}</span></td>
                         <td>
@@ -5843,7 +5855,7 @@
 
             document.getElementById('elementoId').value = data.id;
             document.getElementById('elementoNombre').value = data.nombre || '';
-            document.getElementById('elementoPuesto').value = data.puesto || 'jefe';
+            document.getElementById('elementoPuesto').value = data.puesto || 'Supervisor de Cuadrilla';
             document.getElementById('elementoTelefono').value = data.telefono || '';
             document.getElementById('elementoEstado').value = data.activo !== false ? 'true' : 'false';
             document.getElementById('elementoCuadrillaId').value = cuadrillaId;
@@ -6006,7 +6018,7 @@
             tbody.innerHTML = data.map((e, idx) => `
                 <tr>
                     <td>${e.nombre}</td>
-                    <td><span class="${e.puesto === 'jefe' ? 'badge-verde' : e.puesto === 'tecnico' ? 'badge-azul' : 'badge-amarron'}">${e.puesto}</span></td>
+                    <td><span class="${e.puesto === 'Supervisor de Cuadrilla' ? 'badge-verde' : e.puesto === 'Oficial de Cuadrilla' ? 'badge-azul' : e.puesto === 'Ayudante de Cuadrilla' ? 'badge-amarron' : 'badge-naranja'}">${e.puesto}</span></td>
                     <td>${e.telefono || '-'}</td>
                     <td><span class="${e.activo !== false ? 'badge-verde' : 'badge-rojo'}">${e.activo !== false ? 'Activo' : 'Inactivo'}</span></td>
                     <td>
@@ -6045,14 +6057,15 @@
             const id = document.getElementById('cuadrillaId').value;
             const nombre = document.getElementById('cuadrillaNombre').value.trim();
             const responsable = document.getElementById('cuadrillaResponsable').value.trim();
+            const puesto = document.getElementById('cuadrillaPuesto').value;
             const region = document.getElementById('cuadrillaRegion').value.trim();
             const plaza = document.getElementById('cuadrillaPlaza').value.trim();
             const tienda_cr = document.getElementById('cuadrillaCR').value.trim().toUpperCase();
             const tienda_nombre = document.getElementById('cuadrillaTienda').value.trim();
             const activo = document.getElementById('cuadrillaEstado').value === 'true';
 
-            if (!nombre || !responsable) {
-                throw new Error('Nombre de cuadrilla y responsable son obligatorios');
+            if (!nombre || !responsable || !puesto) {
+                throw new Error('Nombre de cuadrilla, responsable y puesto son obligatorios');
             }
 
             if (tienda_cr) {
@@ -6072,6 +6085,7 @@
             const data = {
                 nombre_cuadrilla: nombre,
                 responsable_nombre: responsable,
+                puesto: puesto,
                 region: region || null,
                 plaza: plaza || null,
                 tienda_cr: tienda_cr || null,
@@ -6127,6 +6141,7 @@
             document.getElementById('cuadrillaId').value = data.id;
             document.getElementById('cuadrillaNombre').value = data.nombre_cuadrilla || '';
             document.getElementById('cuadrillaResponsable').value = data.responsable_nombre || '';
+            document.getElementById('cuadrillaPuesto').value = data.puesto || '';
             document.getElementById('cuadrillaRegion').value = data.region || '';
             document.getElementById('cuadrillaPlaza').value = data.plaza || '';
 
@@ -6212,7 +6227,7 @@
                 tbody.innerHTML = data.map((e, idx) => `
                     <tr>
                         <td>${e.nombre}</td>
-                        <td><span class="${e.puesto === 'jefe' ? 'badge-verde' : e.puesto === 'tecnico' ? 'badge-azul' : 'badge-amarron'}">${e.puesto}</span></td>
+                        <td><span class="${e.puesto === 'Supervisor de Cuadrilla' ? 'badge-verde' : e.puesto === 'Oficial de Cuadrilla' ? 'badge-azul' : e.puesto === 'Ayudante de Cuadrilla' ? 'badge-amarron' : 'badge-naranja'}">${e.puesto}</span></td>
                         <td>${e.telefono || '-'}</td>
                         <td><span class="${e.activo !== false ? 'badge-verde' : 'badge-rojo'}">${e.activo !== false ? 'Activo' : 'Inactivo'}</span></td>
                         <td>

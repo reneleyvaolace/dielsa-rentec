@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS cuadrillas_trabajo (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     nombre_cuadrilla VARCHAR(100) NOT NULL,
     responsable_nombre VARCHAR(200) NOT NULL,
+    puesto VARCHAR(50),
     region VARCHAR(100),
     plaza VARCHAR(100),
     tienda_cr VARCHAR(20),
@@ -111,10 +112,12 @@ CREATE INDEX IF NOT EXISTS idx_cuadrillas_trabajo_responsable ON cuadrillas_trab
 CREATE INDEX IF NOT EXISTS idx_cuadrillas_trabajo_plaza ON cuadrillas_trabajo(plaza);
 CREATE INDEX IF NOT EXISTS idx_cuadrillas_trabajo_cr ON cuadrillas_trabajo(tienda_cr);
 CREATE INDEX IF NOT EXISTS idx_cuadrillas_trabajo_activo ON cuadrillas_trabajo(activo);
+CREATE INDEX IF NOT EXISTS idx_cuadrillas_trabajo_puesto ON cuadrillas_trabajo(puesto);
 
 COMMENT ON TABLE cuadrillas_trabajo IS 'Asignación de cuadrillas de trabajo a plazas/tiendas/CR';
 COMMENT ON COLUMN cuadrillas_trabajo.nombre_cuadrilla IS 'Nombre de la cuadrilla (ej: Cuadrilla Marín, Cuadrilla Alfa)';
 COMMENT ON COLUMN cuadrillas_trabajo.responsable_nombre IS 'Nombre del oficial responsable';
+COMMENT ON COLUMN cuadrillas_trabajo.puesto IS 'Puesto operacional del responsable: Supervisor de Cuadrilla, Oficial de Cuadrilla, Ayudante de Cuadrilla, Eléctrico de Cuadrilla';
 COMMENT ON COLUMN cuadrillas_trabajo.tienda_cr IS 'CR de la tienda asignada';
 COMMENT ON COLUMN cuadrillas_trabajo.tienda_nombre IS 'Nombre de la tienda asignada';
 
