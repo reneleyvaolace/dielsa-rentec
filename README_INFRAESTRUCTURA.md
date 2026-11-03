@@ -39,12 +39,10 @@ Supabase es la fuente de verdad operativa. Los cambios de tiendas, equipos y fac
 
 Los scripts SQL de `supabase/` son mantenimiento puntual (semáforo y verificaciones). Antes de ejecutar cualquiera, revisarlo y aplicarlo en **Supabase Dashboard > SQL Editor**.
 
-## Qué es LEGACY (no se usa)
+## Qué es LEGACY (ya eliminado del árbol)
 
-- `public/dashboard.html` (eliminado) — copia anterior del dashboard. Se eliminó tras verificar que no contenía funciones, tablas ni lógica exclusiva. Recuperable con `git show 6c3009a:public/dashboard.html`.
-- `legacy_nextjs/` — respaldo de configuración de la versión Next.js (`package.json`, `tsconfig*.json`, `next.config.js`, `tailwind.config.ts`, etc.). No contiene el código `src/`.
-- `src/` — código fuente de la versión Next.js anterior; no participa en la aplicación servida por `server.py`.
-- `.next/` — artefactos de build de Next.js; no se usan.
-- `package.json`, `next.config.js`, `tsconfig.json`, `tailwind.config.ts`, `postcss.config.js`, `vercel.json` — configuración de la versión Next.js anterior.
+- `legacy_nextjs/`, `src/`, `.next/` — versión Next.js 14.2 anterior. Eliminada el 2026-10-27; recuperable solo desde el historial de git.
+- `next.config.js`, `tsconfig.json`, `tsconfig.tsbuildinfo`, `.eslintrc.json`, `vercel.json` — configuración de Next.js/Vercel. Eliminados el 2026-11-02.
+- `public/dashboard.html` — copia anterior del dashboard. Eliminada el 2026-10-23; recuperable con `git show 6c3009a:public/dashboard.html`.
 
-El dashboard actual es HTML estático servido por `server.py`, no Next.js.
+El dashboard actual es HTML estático servido por `server.py`, no Next.js. No hay build de frontend ni despliegue a Vercel.

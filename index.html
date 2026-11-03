@@ -6581,7 +6581,7 @@
                 client.from('estados').select('id, nombre').order('nombre'),
                 client.from('localidades').select('id, estado_id, nombre').order('nombre'),
                 client.from('plazas').select('id, nombre, region, localidad_id, estado, fecha_inicio, fecha_fin_estimada').order('nombre'),
-                client.from('tiendas').select('id, plaza_id, numero_orden, cr, nombre_tienda, energia, fecha_instalacion').order('nombre_tienda')
+                client.from('tiendas').select('id, plaza_id, numero_orden, cr, nombre_tienda, energia, fecha_instalacion, latitud, longitud, calle, numero_exterior, entre_callas, colonia, cp, scouting, fecha_cronograma, historico_estado, comentarios_cronograma, my_maps_url').order('nombre_tienda')
             ]);
             if (!currentClient) return;
 
@@ -6845,6 +6845,19 @@
         document.getElementById('tiendaNombre').value = tienda ? tienda.nombre_tienda : '';
         document.getElementById('tiendaEnergia').value = tienda && tienda.energia ? tienda.energia : '';
         document.getElementById('tiendaFechaInstalacion').value = tienda && tienda.fecha_instalacion ? tienda.fecha_instalacion.slice(0, 10) : '';
+        // Campos del cronograma Excel
+        document.getElementById('tiendaLatitud').value = tienda && tienda.latitud !== null && tienda.latitud !== undefined ? tienda.latitud : '';
+        document.getElementById('tiendaLongitud').value = tienda && tienda.longitud !== null && tienda.longitud !== undefined ? tienda.longitud : '';
+        document.getElementById('tiendaCalle').value = tienda && tienda.calle ? tienda.calle : '';
+        document.getElementById('tiendaNumeroExterior').value = tienda && tienda.numero_exterior ? tienda.numero_exterior : '';
+        document.getElementById('tiendaEntreCalles').value = tienda && tienda.entre_callas ? tienda.entre_callas : '';
+        document.getElementById('tiendaColonia').value = tienda && tienda.colonia ? tienda.colonia : '';
+        document.getElementById('tiendaCp').value = tienda && tienda.cp ? tienda.cp : '';
+        document.getElementById('tiendaScouting').value = tienda && tienda.scouting ? tienda.scouting : '';
+        document.getElementById('tiendaFechaCronograma').value = tienda && tienda.fecha_cronograma ? tienda.fecha_cronograma.slice(0, 10) : '';
+        document.getElementById('tiendaHistoricoEstado').value = tienda && tienda.historico_estado ? tienda.historico_estado : '';
+        document.getElementById('tiendaComentariosCronograma').value = tienda && tienda.comentarios_cronograma ? tienda.comentarios_cronograma : '';
+        document.getElementById('tiendaMyMapsUrl').value = tienda && tienda.my_maps_url ? tienda.my_maps_url : '';
         document.getElementById('tiendaModoNota').textContent = editando
             ? 'Plaza y CR no se modifican al editar. La facturación ya existe.'
             : 'Al guardar se crea automáticamente su registro de facturación (Pendiente, $0).';
@@ -7087,6 +7100,19 @@
         const nombre = document.getElementById('tiendaNombre').value.trim();
         const energia = document.getElementById('tiendaEnergia').value || null;
         const fecha = document.getElementById('tiendaFechaInstalacion').value || null;
+        // Campos del cronograma Excel
+        const latitud = document.getElementById('tiendaLatitud').value.trim() || null;
+        const longitud = document.getElementById('tiendaLongitud').value.trim() || null;
+        const calle = document.getElementById('tiendaCalle').value.trim() || null;
+        const numeroExterior = document.getElementById('tiendaNumeroExterior').value.trim() || null;
+        const entreCalles = document.getElementById('tiendaEntreCalles').value.trim() || null;
+        const colonia = document.getElementById('tiendaColonia').value.trim() || null;
+        const cp = document.getElementById('tiendaCp').value.trim() || null;
+        const scouting = document.getElementById('tiendaScouting').value.trim() || null;
+        const fechaCronograma = document.getElementById('tiendaFechaCronograma').value || null;
+        const historicoEstado = document.getElementById('tiendaHistoricoEstado').value || null;
+        const comentariosCronograma = document.getElementById('tiendaComentariosCronograma').value.trim() || null;
+        const myMapsUrl = document.getElementById('tiendaMyMapsUrl').value.trim() || null;
 
         if (!plazaId) { mostrarMensajeCatalogo('tienda', 'Seleccione una plaza.', 'error'); return; }
         if (!Number.isInteger(numeroOrden) || numeroOrden < 1) { mostrarMensajeCatalogo('tienda', 'El número de orden debe ser un entero mayor a 0.', 'error'); return; }
@@ -7101,22 +7127,32 @@
             const duplicadoOrden = catalogosData.tiendas.find(t => t.id !== id && t.plaza_id === plazaId && Number(t.numero_orden) === numeroOrden);
             if (duplicadoOrden) throw new Error('Ese número de orden ya está en uso en la plaza seleccionada.');
 
+            const datosTienda = {
+                numero_orden: numeroOrden,
+                nombre_tienda: nombre,
+                energia,
+                fecha_instalacion: fecha,
+                latitud: latitud ? parseFloat(latitud) : null,
+                longitud: longitud ? parseFloat(longitud) : null,
+                calle,
+                numero_exterior: numeroExterior,
+                entre_callas: entreCalles,
+                colonia,
+                cp,
+                scouting,
+                fecha_cronograma: fechaCronograma,
+                historico_estado: historicoEstado,
+                comentarios_cronograma: comentariosCronograma,
+                my_maps_url: myMapsUrl
+            };
+
             if (editando) {
-                const { error } = await client.from('tiendas').update({
-                    numero_orden: numeroOrden,
-                    nombre_tienda: nombre,
-                    energia,
-                    fecha_instalacion: fecha
-                }).eq('id', id);
+                const { error } = await client.from('tiendas').update(datosTienda).eq('id', id);
                 if (error) throw error;
             } else {
                 const { error } = await client.from('tiendas').insert([{
                     plaza_id: plazaId,
-                    numero_orden: numeroOrden,
-                    cr,
-                    nombre_tienda: nombre,
-                    energia,
-                    fecha_instalacion: fecha
+                    ...datosTienda
                 }]);
                 if (error) throw error;
             }
@@ -8791,6 +8827,64 @@
                     <div class="form-group">
                         <label>Fecha de instalación</label>
                         <input type="date" id="tiendaFechaInstalacion">
+                    </div>
+                    <div class="form-group">
+                        <label>Latitud (Excel)</label>
+                        <input type="number" id="tiendaLatitud" step="0.0000001" placeholder="Ej. 31.74173187">
+                    </div>
+                    <div class="form-group">
+                        <label>Longitud (Excel)</label>
+                        <input type="number" id="tiendaLongitud" step="0.0000001" placeholder="Ej. -106.4413261">
+                    </div>
+                    <div class="form-group">
+                        <label>Calle (Excel)</label>
+                        <input type="text" id="tiendaCalle" maxlength="200" placeholder="Ej. Plutarco Elias Calles">
+                    </div>
+                    <div class="form-group">
+                        <label>Número exterior (Excel)</label>
+                        <input type="text" id="tiendaNumeroExterior" maxlength="50" placeholder="Ej. 615">
+                    </div>
+                    <div class="form-group">
+                        <label>Entre calles (Excel)</label>
+                        <input type="text" id="tiendaEntreCalles" maxlength="200" placeholder="Ej. Henry Dunant y Partido Díaz">
+                    </div>
+                    <div class="form-group">
+                        <label>Colonia (Excel)</label>
+                        <input type="text" id="tiendaColonia" maxlength="150" placeholder="Ej. PRONAF">
+                    </div>
+                    <div class="form-group">
+                        <label>CP (Excel)</label>
+                        <input type="text" id="tiendaCp" maxlength="10" placeholder="Ej. 32315">
+                    </div>
+                    <div class="form-group">
+                        <label>Scouting (Excel)</label>
+                        <input type="text" id="tiendaScouting" maxlength="200" placeholder="Ej. FRANCISCO JAVIER RIVAS GOMEZ">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha cronograma (Excel)</label>
+                        <input type="date" id="tiendaFechaCronograma">
+                    </div>
+                    <div class="form-group">
+                        <label>Estado histórico (Excel)</label>
+                        <select id="tiendaHistoricoEstado">
+                            <option value="">Sin definir</option>
+                            <option value="VIGENTE">VIGENTE</option>
+                            <option value="REEMPLAZADA">REEMPLAZADA</option>
+                            <option value="SOBRANTE">SOBRANTE</option>
+                            <option value="SIN ACCESO">SIN ACCESO</option>
+                            <option value="REEMPLAZO TÉCNICO">REEMPLAZO TÉCNICO</option>
+                            <option value="IMPLEMENTADA">IMPLEMENTADA</option>
+                            <option value="YA INSTALADA">YA INSTALADA</option>
+                            <option value="REMODELACIÓN">REMODELACIÓN</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Comentarios cronograma (Excel)</label>
+                        <input type="text" id="tiendaComentariosCronograma" maxlength="500" placeholder="Ej. NO APLICA/CIRCUITO">
+                    </div>
+                    <div class="form-group">
+                        <label>My Maps URL (Excel)</label>
+                        <input type="text" id="tiendaMyMapsUrl" maxlength="500" placeholder="Enlace a Google Maps">
                     </div>
                     <input type="hidden" id="tiendaId">
                 </div>

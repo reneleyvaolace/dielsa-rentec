@@ -1,199 +1,139 @@
 # Dielsa - Rentec 2026 - Dashboard Multi-Plaza
 
-> **Estado actual (2026-10-23):** La aplicación activa es `index.html` en la raíz, servida por `server.py` en `http://localhost:8080/` (puerto configurable: `python server.py 8001`). El stack Next.js descrito en este documento (`src/`, `package.json`) es legacy y no está en uso. Ver `README_INFRAESTRUCTURA.md`.
+> **Estado actual (2026-11-02):** La aplicación activa es `index.html` en la raíz, servida por `server.py` en `http://localhost:8080/` (puerto configurable: `python server.py 8001`). Es una SPA monolítica estática (HTML/JS puro) que lee directamente de Supabase. No hay build de frontend ni Next.js.
 
-Sistema de gestión de instalaciones energéticas para plazas comerciales, desarrollado con **Next.js 14**, **Supabase (PostgreSQL)** y **Tailwind CSS**.
+Sistema de gestión de instalaciones energéticas para plazas comerciales, desarrollado como **SPA estática (HTML/JS puro)** con **Supabase (PostgreSQL)** como fuente de verdad operativa.
 
 ## 🏗️ Arquitectura
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                        VERCEL                                │
+│                     NAVEGADOR (Cliente)                     │
 │  ┌─────────────────────────────────────────────────────┐    │
-│  │              Next.js App (React + TS)               │    │
-│  │  • App Router + Server Components                   │    │
-│  │  • API Routes (serverless functions)                │    │
-│  │  • Auth: Supabase SSR (cookies + middleware)        │    │
-│  │  • UI: Tailwind + shadcn/ui + Recharts              │    │
-│  │  • Excel export: SheetJS (xlsx)                     │    │
+│  │              index.html (SPA monolítica)            │    │
+│  │  • Login con roles (SUPERVISOR, OPERADOR, FINANZAS, │    │
+│  │    COORDINADOR, GERENCIA)                            │    │
+│  │  • Dashboard con KPIs, gráficas y tablas             │    │
+│  │  • Módulo de captura de tiendas y equipos            │    │
+│  │  • Módulo de catálogos (estados, localidades, plazas,│    │
+│  │    tiendas con campos del cronograma Excel)          │    │
+│  │  • Módulo de facturación por rol                     │    │
+│  │  • Corrección de incidencias de equipos              │    │
 │  └─────────────────────────────────────────────────────┘    │
 │                              │                               │
-│                    ┌─────────┴─────────┐                     │
-│                    ▼                   ▼                     │
-│           ┌─────────────┐      ┌─────────────┐              │
-│           │  Supabase   │      │  Supabase   │              │
-│           │  Postgres   │      │  Auth       │              │
-│           │  + RLS      │      │  (JWT +     │              │
-│           │  + Realtime │      │   roles)    │              │
-│           └─────────────┘      └─────────────┘              │
-└─────────────────────────────────────────────────────────────┘
+│                    HTTP REST (Supabase)                     │
+│                              ▼                               │
+│           ┌────────────────────────────────────┐            │
+│           │       Supabase PostgreSQL          │            │
+│           │  (cwddttdpifkchcnmiidh.supabase.co)│            │
+│           │  Tablas: plazas, tiendas,          │            │
+│           │  equipos_instalados, equipos_retirados,│       │
+│           │  facturacion_sitios, perfiles, etc.│            │
+│           └────────────────────────────────────┘            │
 ```
 
-## 🎯 Funcionalidades MVP
+## 🚀 Servidor Local (`server.py`)
+
+`server.py` es un servidor HTTP ligero (Python) que sirve `index.html` y los assets públicos.
+
+```bash
+# Iniciar servidor (puerto 8080 por defecto)
+python server.py
+
+# Puerto personalizado
+python server.py 8001
+
+# Abrir en el navegador
+# http://localhost:8080/   (luego Ctrl+F5 tras cada cambio)
+```
+
+**Configuración del servidor:**
+- Escucha solo en `127.0.0.1` (no expuesto a la LAN)
+- Puerto por defecto: `8080`
+- Solo expone `/`, `/index.html` y `/public/*`
+- Bloquea dotfiles (`.env`, `.git`)
+- Sin listado de directorios
+- Headers `no-cache`
+
+## 🎯 Funcionalidades
 
 ### Roles y Permisos
 | Rol | Acceso |
 |-----|--------|
-| **Supervisor** | Dashboard global, KPIs, CRUD cuadrillas/responsables, reportes, admin users |
+| **Supervisor** | Dashboard completo, KPIs, CRUD cuadrillas/catálogos, reportes, admin users |
 | **Operador** | Sus tiendas asignadas, captura progreso (fecha, equipos, series, obs) |
 | **Finanzas** | Plazas asignadas, marcar factura emitida/pagada, reportes facturación |
+| **Coordinador** | Supervisión, catálogos |
+| **Gerencia** | Dashboard solo lectura |
 
 ### Estados de Tienda (Semáforo)
-- 🔴 **Rojo** - No Empezada (sin fecha instalación)
-- 🟠 **Naranja** - En Proceso (visitada, equipos parciales)
-- 🟡 **Amarillo** - Incidencia (dañado, serie no coincide, placa faltante)
+- 🔴 **Rojo** - No Empezada
+- 🟠 **Naranja** - En Proceso
+- 🟡 **Amarillo** - Incidencia
 - 🟢 **Verde** - Terminada (facturada O equipos completos + series OK)
-
-### KPIs Principales
-- **Avance Global**: Tiendas Verdes / Total Tiendas
-- **Facturación Global**: Tiendas Facturadas / Total Tiendas
-- **Eficiencia Cuadrilla**: Tiendas Terminadas / Tiendas Asignadas
-- **Productividad Responsable**: % Terminadas por responsable
-
-### Reportes Excel
-- **Cliente**: Plaza, Tienda, CR, Equipos (UPS/Regulador), Series, Placas, Fecha Inst., Estatus
-- **Interno**: Todo lo anterior + Encargado Cuadrilla, Facturación, Monto, Equipos Retirados
-
-## 🚀 Deploy Gratis (Vercel + Supabase)
-
-### Prerrequisitos
-1. Cuenta en [Supabase](https://supabase.com) (Free tier: 500MB DB, 50k MAU)
-2. Cuenta en [Vercel](https://vercel.com) (Hobby: gratis)
-3. Repo GitHub (público o privado)
-
-### Pasos
-
-#### 1. Crear proyecto Supabase
-```bash
-# En Supabase Dashboard > SQL Editor, ejecutar:
-supabase/schema.sql
-supabase/seed.sql
-```
-
-#### 2. Configurar Auth
-- Authentication > Providers > Email: **Enable**
-- Authentication > Settings > Site URL: `https://tu-app.vercel.app`
-- Usuarios en Authentication > Users (usar email ficticio para Supabase Auth):
-- Copiar UUIDs y ejecutar en SQL Editor (usuarios del sistema usan solo username):
-```sql
-INSERT INTO usuarios (supabase_auth_id, email, nombre_completo, role, plaza_id) VALUES
-('UUID_SUPERVISOR', 'supervisor', 'Supervisor General', 'supervisor', NULL),
-('UUID_OPERADOR', 'operador', 'Operador Poza Rica', 'operador', (SELECT id FROM plazas WHERE nombre='Poza Rica')),
-('UUID_FINANZAS', 'finanzas', 'Finanzas Poza Rica', 'finanzas', (SELECT id FROM plazas WHERE nombre='Poza Rica'))
-ON CONFLICT (email) DO NOTHING;
-```
-
-#### 3. Deploy en Vercel
-1. Importar repo en Vercel
-2. Framework Preset: **Next.js**
-3. Environment Variables:
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-   SUPABASE_SERVICE_ROLE_KEY=eyJ...
-   ```
-4. Deploy
-
-#### 4. Datos de referencia
-Los archivos de `fuentes/` son material de referencia histórica. No se sincronizan con la base de datos: Supabase es la fuente de verdad operativa y los cambios se realizan desde la aplicación.
 
 ## 📁 Estructura del Proyecto
 
 ```
 .
-├── supabase/
-│   ├── schema.sql          # Esquema BD + RLS + Vistas KPI
-│   └── seed.sql            # 98 tiendas Poza Rica + cuadrillas
-├── src/
-│   ├── app/
-│   │   ├── (auth)/login/   # Login page
-│   │   ├── (dashboard)/    # Rutas protegidas
-│   │   │   ├── page.tsx           # Dashboard Supervisor
-│   │   │   ├── operador/page.tsx  # Captura operador
-│   │   │   ├── finanzas/page.tsx  # Facturación
-│   │   │   ├── cuadrillas/page.tsx# CRUD cuadrillas/responsables
-│   │   │   ├── reportes/page.tsx  # Export Excel
-│   │   │   └── admin/page.tsx     # Gestión usuarios
-│   │   ├── api/            # API Routes (futuro)
-│   │   ├── layout.tsx      # Root layout + AuthProvider
-│   │   ├── globals.css     # Tailwind + variables CSS
-│   │   └── page.tsx        # Redirect → /dashboard
-│   ├── components/
-│   │   ├── ui/             # Button, Input, Select, Card, etc.
-│   │   ├── dashboard/      # KpiCard, DataTable, TiendaForm
-│   │   └── cuadrillas/     # Forms CRUD
-│   ├── lib/
-│   │   ├── supabase/       # Client/Server/Middleware clients
-│   │   ├── auth/           # AuthContext (React)
-│   │   ├── colors.ts       # Lógica estados semáforo
-│   │   ├── kpis.ts         # Cálculos deterministas
-│   │   └── export.ts       # Generación Excel (SheetJS)
-│   ├── hooks/
-│   │   └── useRealtime.ts  # Suscripciones Supabase Realtime
-│   └── types/
-│       └── database.ts     # Tipos TypeScript generados
-├── middleware.ts           # Auth SSR + RBAC
-├── package.json
-├── tsconfig.json
-├── tailwind.config.ts
-├── next.config.js
-├── vercel.json
-└── .env.example
+├── index.html              # SPA monolítica (única entrada)
+├── server.py               # Servidor HTTP local (Python)
+├── .env                    # Credenciales Supabase (no commitear)
+├── public/
+│   ├── config.js           # Config Supabase (generada por server.py)
+│   ├── config.example.js   # Ejemplo de configuración
+│   ├── logo-*.png          # Logos
+│   ├── manifest.json       # PWA manifest
+│   └── sw.js               # Service Worker
+├── supabase/               # Esquema y migraciones SQL
+│   ├── schema.sql          # Esquema BD v2.0.0
+│   ├── add_campos_tiendas_excel.sql  # Migración campos cronograma
+│   ├── crear_catalogos.sql
+│   ├── seed_*.sql
+│   └── fix_*.sql
+├── scripts/
+│   ├── importar_tiendas_excel.mjs
+│   ├── importar_plazas_faltantes.mjs
+│   └── deploy.py
+├── fuentes/                # Archivos de referencia histórica (Excel)
+│   ├── Cronograma TiendasEnergía2026_DIELSA.xlsx
+│   ├── Informacion de los Activos Energía 2026 - *.xlsx
+│   └── etl_rentec.py       # Referencia histórica del cliente
+├── .tmp/                   # Archivos temporales (detalles de importación, etc.)
+├── learning.md             # Memoria de mejora continua del agente
+├── agents.md / claude.md / gemini.md  # Clones del ADN del agente
+├── activity.log            # Registro de ejecución
+├── historial.md            # Hitos del proyecto
+└── README.md               # Este archivo
 ```
+
+## 📦 Datos del Cronograma Excel
+
+El archivo `fuentes/Cronograma TiendasEnergía2026_DIELSA.xlsx` contiene 3.026 CR en 12 regiones. Actualmente el proyecto cubre:
+
+| Región | Plazas | Tiendas |
+|--------|--------|---------|
+| Veracruz | Poza Rica, Coatzacoalcos, Boca Del Río, Córdoba, Xalapa | 443 |
+
+Los 12 campos del cronograma se almacenan en la tabla `tiendas`: `latitud`, `longitud`, `calle`, `numero_exterior`, `entre_callas`, `colonia`, `cp`, `scouting`, `fecha_cronograma`, `historico_estado`, `comentarios_cronograma`, `my_maps_url`.
+
+Supabase es la fuente de verdad operativa; los Excel de `fuentes/` son referencia histórica.
 
 ## 🛠️ Desarrollo Local
 
 ```bash
-# Instalar dependencias
-npm install
+# Iniciar servidor
+python server.py
+# http://localhost:8080/
 
-# Variables de entorno
-cp .env.example .env
-# Editar .env con credenciales Supabase local/remoto
+# Importar tiendas desde el cronograma Excel
+node scripts/importar_tiendas_excel.mjs
 
-# Dev server
-npm run dev
-# http://localhost:3000
-
-# Type check
-npm run type-check
-
-# Lint
-npm run lint
+# Crear plazas e importar tiendas faltantes
+node scripts/importar_plazas_faltantes.mjs
 ```
 
-## 🔄 Flujo de Datos
-
-1. **Supabase Postgres** es la fuente de verdad operativa; los Excel de `fuentes/` son solo referencia histórica.
-2. **Supabase** → **Next.js Server Components** → **Dashboard UI**
-3. **Operador/Finanzas** editan → **Supabase** (RLS protege por rol)
-4. **Reportes** → **SheetJS** → **Excel Download**
-
-## 📝 Reglas de Negocio Clave
-
-```typescript
-// Estado calculado automáticamente (src/lib/colors.ts)
-function calcularEstadoTienda(tienda) {
-  if (tienda.factura_emitida_pagada) return 'verde'
-  if (tienda.fecha_instalacion && equiposCompletos) return 'verde'
-  if (tienda.fecha_instalacion) return 'naranja'
-  if (tieneIncidencia(tienda.observaciones)) return 'amarillo'
-  return 'rojo'
-}
-
-// Plaza Terminada = 100% tiendas verdes
-// Plaza Facturada = 100% tiendas factura_emitida_pagada = true
-// Eficiencia Cuadrilla = Tiendas Terminadas / Tiendas Asignadas
-```
-
-## 🔮 Próximos Pasos (Fase 2)
-
-- [ ] Módulo captura móvil operador (PWA/React Native)
-- [ ] Notificaciones (email/Slack/Telegram) via Supabase pg_cron + Edge Functions
-- [ ] Dashboard tendencias históricas (Recharts)
-- [ ] API pública para BI externo (Power BI/Metabase)
-- [ ] Módulo económico costes/presupuesto
-- [ ] Sync automático Excel (watch folder / Supabase Storage trigger)
+**Nota:** Tras cada cambio en `index.html`, hacer **Ctrl+F5** en el navegador para limpiar caché.
 
 ## 📄 Licencia
 

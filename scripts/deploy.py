@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 
 """
-Script de Despliegue a Producción (Vercel)
+Script de Generación de Configuración Supabase
 Versión: 1.0.0
 
 El script crea public/config.js usando las variables de entorno SUPABASE_URL y SUPABASE_ANON_KEY.
-Se ejecuta como buildCommand en vercel.py durante el despliegue en Vercel.
+Se ejecuta localmente desde server.py al iniciar la aplicación.
 """
 
 import os
@@ -28,7 +28,7 @@ def create_config_js():
         return False
 
     config_content = (
-        "// Configuración de Supabase - GENERADO AUTOMÁTICAMENTE por Vercel\n"
+        "// Configuración de Supabase - GENERADO AUTOMÁTICAMENTE por server.py\n"
         "window.SUPABASE_CONFIG = {\n"
         f'    URL: "{supabase_url}",\n'
         f'    KEY: "{supabase_key}"\n'

@@ -169,6 +169,19 @@ CREATE TABLE IF NOT EXISTS tiendas (
     regulador_observaciones TEXT,
     retirados JSONB DEFAULT '{}',
     color_semaforo TEXT DEFAULT 'Rojo',
+    -- Campos del cronograma Excel (Cronograma TiendasEnergía2026_DIELSA.xlsx)
+    latitud NUMERIC(10, 7),
+    longitud NUMERIC(10, 7),
+    calle VARCHAR(200),
+    numero_exterior VARCHAR(50),
+    entre_callas VARCHAR(200),
+    colonia VARCHAR(150),
+    cp VARCHAR(10),
+    scouting VARCHAR(200),
+    fecha_cronograma DATE,
+    comentarios_cronograma TEXT,
+    historico_estado VARCHAR(50),
+    my_maps_url TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE(plaza_id, numero_orden)
@@ -302,6 +315,9 @@ CREATE INDEX IF NOT EXISTS idx_tiendas_cuadrilla ON tiendas(cuadrilla_id);
 CREATE INDEX IF NOT EXISTS idx_tiendas_responsable ON tiendas(responsable_id);
 CREATE INDEX IF NOT EXISTS idx_tiendas_estado ON tiendas(estado);
 CREATE INDEX IF NOT EXISTS idx_tiendas_factura ON tiendas(factura_emitida_pagada);
+CREATE INDEX IF NOT EXISTS idx_tiendas_historico_estado ON tiendas(historico_estado);
+CREATE INDEX IF NOT EXISTS idx_tiendas_scouting ON tiendas(scouting);
+CREATE INDEX IF NOT EXISTS idx_tiendas_cp ON tiendas(cp);
 CREATE INDEX IF NOT EXISTS idx_cuadrillas_plaza ON cuadrillas(plaza_id);
 CREATE INDEX IF NOT EXISTS idx_responsables_cuadrilla ON responsables(cuadrilla_id);
 CREATE INDEX IF NOT EXISTS idx_usuarios_plaza ON usuarios(plaza_id);
@@ -738,7 +754,7 @@ COMMENT ON TABLE plazas IS 'Catálogo de plazas (multi-plaza futuro)';
 COMMENT ON TABLE cuadrillas IS 'Cuadrillas de trabajo por plaza';
 COMMENT ON TABLE responsables IS 'Personal asignado a cuadrillas con puesto y estado';
 COMMENT ON TABLE responsable_cuadrilla_historial IS 'Historial de movimientos entre cuadrillas';
-COMMENT ON TABLE tiendas IS 'Tiendas/CR con estado, equipos, facturación y responsable';
+COMMENT ON TABLE tiendas IS 'Tiendas/CR con estado, equipos, facturación y responsable. Incluye campos del cronograma Excel (Cronograma TiendasEnergía2026_DIELSA.xlsx): latitud, longitud, calle, numero_exterior, entre_callas, colonia, cp, scouting, fecha_cronograma, comentarios_cronograma, historico_estado, my_maps_url.';
 COMMENT ON TABLE usuarios IS 'Usuarios del sistema con roles y asignación plaza/cuadrilla';
 COMMENT ON TABLE profiles IS 'Perfiles de auth.users para gestión de usuarios (frontend public/)';
 COMMENT ON TABLE equipos_instalados IS 'Equipos instalados por sitio (1:N con tiendas)';
