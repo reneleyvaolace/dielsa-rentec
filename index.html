@@ -5922,20 +5922,8 @@
     async function cargarElementosCuadrilla(cuadrillaId) {
         // Mantenida por compatibilidad; usar panel integrado de cuadrilla
     }
-                <tr>
-                    <td>${e.nombre}</td>
-                    <td><span class="${e.puesto === 'Supervisor de Cuadrilla' ? 'badge-verde' : e.puesto === 'Oficial de Cuadrilla' ? 'badge-azul' : e.puesto === 'Ayudante de Cuadrilla' ? 'badge-amarron' : 'badge-naranja'}">${e.puesto}</span></td>
-                    <td>${e.telefono || '-'}</td>
-                    <td><span class="${e.activo !== false ? 'badge-verde' : 'badge-rojo'}">${e.activo !== false ? 'Activo' : 'Inactivo'}</span></td>
-                    <td>
-                        <button class="btn-small" onclick="editarElemento('${e.id}', '${cuadrillaId}')">Editar</button>
-                        <button class="btn-small btn-danger" onclick="eliminarElemento('${e.id}')">Eliminar</button>
-                        <button class="btn-small ${e.activo !== false ? 'btn-secondary' : 'btn-warning'}" onclick="cambiarEstadoElemento('${e.id}')">${e.activo !== false ? 'Desactivar' : 'Reactivar'}</button>
-                    </td>
-                </tr>
-            `).join('');
 
-            console.log('cargarElementosCuadrilla: mostrando seccionElementosCuadrilla');
+    console.log('cargarElementosCuadrilla: mostrando seccionElementosCuadrilla');
             document.getElementById('seccionElementosCuadrilla').style.display = 'block';
         } catch (err) {
             console.error('Error cargando elementos:', err);
