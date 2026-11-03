@@ -3995,6 +3995,7 @@
     let crData = [];
     let tiendasData = [];
     let cuadrillasData = [];
+    let miembrosData = [];
     let cuadrillasCapturaData = [];
     let equiposInstaladosData = [];
     let equiposRetiradosData = [];
@@ -5747,14 +5748,15 @@
         }
     }
 
-    async function nuevaCuadrilla() {
-        document.getElementById('cuadrillaId').value = '';
-        document.getElementById('formCuadrilla').reset();
-        document.getElementById('cuadrillaEstado').value = 'true';
-        document.getElementById('modalCuadrillaTitulo').textContent = 'Nueva Cuadrilla';
-        document.getElementById('mensajeCuadrilla').style.display = 'none';
-        document.getElementById('modalCuadrilla').style.display = 'flex';
-        await cargarOpcionesCuadrilla();
+    function nuevaCuadrilla() {
+        document.getElementById('detalleCuadrillaId').value = '';
+        document.getElementById('formDetalleCuadrilla').reset();
+        document.getElementById('detalleTituloCuadrilla').textContent = 'Nueva Cuadrilla';
+        document.getElementById('detalleInfoCuadrilla').textContent = '';
+        document.getElementById('mensajeDetalleCuadrilla').style.display = 'none';
+        document.getElementById('panelDetalleCuadrilla').style.display = 'block';
+        document.getElementById('detalleNombreCuadrilla').focus();
+        renderListaElectricos([]);
     }
 
     function cerrarModalCuadrilla() {
@@ -5763,45 +5765,129 @@
         document.getElementById('mensajeCuadrilla').style.display = 'none';
     }
 
-    function cerrarModalElemento() {
-        document.getElementById('modalElemento').style.display = 'none';
+    function cerrarDetalleCuadrilla() {
+        document.getElementById('panelDetalleCuadrilla').style.display = 'none';
+        document.getElementById('formDetalleCuadrilla').reset();
+        document.getElementById('mensajeDetalleCuadrilla').style.display = 'none';
+        document.getElementById('detalleCuadrillaId').value = '';
+        document.getElementById('listaElectricos').innerHTML = '<div style="text-align:center; color:var(--color-texto-secundario); font-size:0.875rem; padding:1rem;">Sin electricos asignados</div>';
     }
 
-    async function recargarElementosModal(cuadrillaId) {
-        if (!currentClient || !cuadrillaId) return;
-        try {
-            const { data, error } = await currentClient
-                .from('elementos_cuadrilla')
-                .select('*')
-                .eq('cuadrilla_id', cuadrillaId)
-                .order('puesto', { ascending: false });
-            if (error) throw error;
+    function cerrarModalElemento() {
+        // Función mantenida por compatibilidad; el detalle de cuadrilla ahora usa panel integrado
+    }
 
-            const tbody = document.getElementById('tblElementosCuadrillaModal');
-            if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-gray-500">No hay elementos registrados para esta cuadrilla</td></tr>';
-            } else {
-                tbody.innerHTML = data.map(e => `
-                    <tr>
-                        <td>${e.nombre}</td>
-                        <td><span class="${e.puesto === 'Supervisor de Cuadrilla' ? 'badge-verde' : e.puesto === 'Oficial de Cuadrilla' ? 'badge-azul' : e.puesto === 'Ayudante de Cuadrilla' ? 'badge-amarron' : 'badge-naranja'}">${e.puesto}</span></td>
-                        <td>${e.telefono || '-'}</td>
-                        <td><span class="${e.activo !== false ? 'badge-verde' : 'badge-rojo'}">${e.activo !== false ? 'Activo' : 'Inactivo'}</span></td>
-                        <td>
-                            <button class="btn-small" onclick="editarElemento('${e.id}', '${cuadrillaId}')">Editar</button>
-                            <button class="btn-small btn-danger" onclick="eliminarElemento('${e.id}')">Eliminar</button>
-                            <button class="btn-small ${e.activo !== false ? 'btn-secondary' : 'btn-warning'}" onclick="cambiarEstadoElemento('${e.id}')">${e.activo !== false ? 'Desactivar' : 'Reactivar'}</button>
-                        </td>
-                    </tr>
-                `).join('');
-            }
+    async function abrirDetalleCuadrilla(id) {
+        if (!currentClient) return;
+        try {
+            const { data: cuadrilla, error: errC } = await currentClient
+                .from('cuadrillas')
+                .select('*')
+                .eq('id', id)
+                .single();
+            if (errC) throw errC;
+
+            const { data: mems, error: errM } = await currentClient
+                .from('miembros_cuadrilla')
+                .select('*')
+                .eq('cuadrilla_id', id)
+                .order('puesto, nombre');
+            if (errM) throw errM;
+
+            document.getElementById('detalleCuadrillaId').value = cuadrilla.id;
+            document.getElementById('detalleNombreCuadrilla').value = cuadrilla.nombre_cuadrilla || '';
+            document.getElementById('detalleTituloCuadrilla').textContent = cuadrilla.nombre_cuadrilla || 'Cuadrilla';
+            document.getElementById('detalleInfoCuadrilla').textContent = `Creada: ${cuadrilla.fecha_creacion ? new Date(cuadrilla.fecha_creacion).toLocaleDateString() : '-'} • ${cuadrilla.activo !== false ? 'Activa' : 'Inactiva'}`;
+            document.getElementById('mensajeDetalleCuadrilla').style.display = 'none';
+            document.getElementById('panelDetalleCuadrilla').style.display = 'block';
+
+            // Puestos 1:1
+            const sup = mems.find(m => m.puesto === 'Supervisor de Cuadrilla' && m.activo !== false);
+            const ofic = mems.find(m => m.puesto === 'Oficial de Cuadrilla' && m.activo !== false);
+            const ayu = mems.find(m => m.puesto === 'Ayudante de Cuadrilla' && m.activo !== false);
+            document.getElementById('detalleSupervisor').value = sup ? sup.nombre : '';
+            document.getElementById('detalleOficial').value = ofic ? ofic.nombre : '';
+            document.getElementById('detalleAyudante').value = ayu ? ayu.nombre : '';
+
+            // Electricos (1:N)
+            const elecs = mems.filter(m => m.puesto === 'Eléctrico de Cuadrilla' && m.activo !== false);
+            renderListaElectricos(elecs);
+
+            // Scroll al panel
+            document.getElementById('panelDetalleCuadrilla').scrollIntoView({ behavior: 'smooth' });
         } catch (err) {
-            console.error('Error recargando elementos del modal:', err);
+            console.error('Error abriendo detalle de cuadrilla:', err);
+            alert('Error al cargar la cuadrilla: ' + err.message);
         }
     }
 
+    function renderListaElectricos(elecs) {
+        const cont = document.getElementById('listaElectricos');
+        if (!cont) return;
+        if (!elecs || elecs.length === 0) {
+            cont.innerHTML = '<div style="text-align:center; color:var(--color-texto-secundario); font-size:0.875rem; padding:1rem;">Sin electricos asignados</div>';
+            return;
+        }
+        cont.innerHTML = elecs.map((e, idx) => `
+            <div class="electrico-row" style="display:flex; align-items:center; gap:0.5rem; padding:0.5rem; background:#FFF1F2; border:1px solid #FCA5A5; border-radius:0.5rem; margin-bottom:0.5rem;">
+                <input type="text" value="${escapeHtml(e.nombre || '')}" placeholder="Nombre del eléctrico..." style="flex:1; padding:0.4rem; border:1px solid var(--color-borde); border-radius:0.375rem;" onchange="actualizarElectrico(${idx}, this.value)">
+                <input type="hidden" value="${e.id}">
+                <button type="button" onclick="eliminarElectrico(${idx})" style="padding:0.25rem 0.5rem; background:#FEE2E2; color:#991B1B; border:none; border-radius:0.375rem; cursor:pointer;">×</button>
+            </div>
+        `).join('');
+    }
+
+    let electricosTemp = [];
+
+    function agregarElectrico() {
+        const input = document.querySelector('#detalleSupervisor'); // referencia para estilo, no se usa
+        const nuevo = { id: 'temp_' + Date.now(), nombre: '' };
+        electricosTemp.push(nuevo);
+        renderListaElectricosTemp();
+    }
+
+    function renderListaElectricosTemp() {
+        const cont = document.getElementById('listaElectricos');
+        if (!cont) return;
+        // Combinar electricos existentes (de la BD) con temporales
+        // Los existentes ya se renderizaron; los temp se agregan al final
+        const existentes = cont.querySelectorAll('.electrico-row input[type="text"]');
+        const htmlTemp = electricosTemp.map((e, idx) => `
+            <div class="electrico-row" style="display:flex; align-items:center; gap:0.5rem; padding:0.5rem; background:#FFF1F2; border:1px solid #FCA5A5; border-radius:0.5rem; margin-bottom:0.5rem;">
+                <input type="text" value="${escapeHtml(e.nombre)}" placeholder="Nombre del eléctrico..." style="flex:1; padding:0.4rem; border:1px solid var(--color-borde); border-radius:0.375rem;" onchange="actualizarElectricoTemp(${idx}, this.value)">
+                <button type="button" onclick="eliminarElectricoTemp(${idx})" style="padding:0.25rem 0.5rem; background:#FEE2E2; color:#991B1B; border:none; border-radius:0.375rem; cursor:pointer;">×</button>
+            </div>
+        `).join('');
+        // Agregar al final si hay temp
+        if (electricosTemp.length > 0) {
+            cont.innerHTML += htmlTemp;
+        }
+    }
+
+    function actualizarElectrico(idx, valor) {
+        // Se maneja directamente en el DOM al guardar
+    }
+
+    function actualizarElectricoTemp(idx, valor) {
+        if (electricosTemp[idx]) electricosTemp[idx].nombre = valor;
+    }
+
+    function eliminarElectrico(idx) {
+        // Se maneja al guardar (no se elimina del DOM hasta guardar)
+        alert('Para eliminar un eléctrico, guarda la cuadrilla y vuelve a abrirla, o elimínalo desde la lista si es temporal.');
+    }
+
+    function eliminarElectricoTemp(idx) {
+        electricosTemp.splice(idx, 1);
+        renderListaElectricos();
+    }
+
+    async function recargarElementosModal(cuadrillaId) {
+        // Mantenida por compatibilidad; el detalle integrado usa renderListaElectricos
+    }
+
     function cerrarModalElementosCuadrilla() {
-        document.getElementById('modalElementosCuadrilla').style.display = 'none';
+        // Mantenida por compatibilidad
     }
 
     function volverACuadrillas() {
@@ -5810,212 +5896,32 @@
     }
 
     function nuevoElemento() {
-        document.getElementById('modalElementoTitulo').textContent = 'Nuevo Elemento';
-        document.getElementById('formElemento').reset();
-        document.getElementById('elementoId').value = '';
-        document.getElementById('elementoCuadrillaId').value = '';
-        document.getElementById('mensajeElemento').style.display = 'none';
-        document.getElementById('modalElemento').style.display = 'flex';
-        cargarCuadrillasParaElemento(null);
+        // Mantenida por compatibilidad; usar panel integrado de cuadrilla
     }
 
     async function cargarCuadrillasParaElemento(selectedId) {
-        if (!currentClient) return;
-        try {
-            const { data, error } = await currentClient
-                .from('cuadrillas_trabajo')
-                .select('id, nombre_cuadrilla, activo')
-                .eq('activo', true)
-                .order('nombre_cuadrilla');
-            if (error) throw error;
-
-            const sel = document.getElementById('elementoCuadrillaSelect');
-            sel.innerHTML = '<option value="">-- Seleccionar cuadrilla --</option>';
-            (data || []).forEach(c => {
-                const o = document.createElement('option');
-                o.value = c.id;
-                o.textContent = c.nombre_cuadrilla || 'Sin nombre';
-                if (selectedId && c.id === selectedId) o.selected = true;
-                sel.appendChild(o);
-            });
-        } catch (err) {
-            console.error('Error cargando cuadrillas para elemento:', err);
-        }
+        // Mantenida por compatibilidad; usar panel integrado
     }
 
     async function editarElemento(id, cuadrillaId) {
-        if (!currentClient) return;
-        try {
-            const { data, error } = await currentClient
-                .from('elementos_cuadrilla')
-                .select('*')
-                .eq('id', id)
-                .single();
-            if (error) throw error;
-
-            document.getElementById('elementoId').value = data.id;
-            document.getElementById('elementoNombre').value = data.nombre || '';
-            document.getElementById('elementoPuesto').value = data.puesto || 'Supervisor de Cuadrilla';
-            document.getElementById('elementoTelefono').value = data.telefono || '';
-            document.getElementById('elementoEstado').value = data.activo !== false ? 'true' : 'false';
-            document.getElementById('elementoCuadrillaId').value = cuadrillaId;
-
-            // Cargar cuadrillas y preseleccionar la actual
-            await cargarCuadrillasParaElemento(data.cuadrilla_id || cuadrillaId);
-
-            document.getElementById('modalElementoTitulo').textContent = 'Editar Elemento';
-            document.getElementById('mensajeElemento').style.display = 'none';
-            document.getElementById('modalElemento').style.display = 'flex';
-        } catch (err) {
-            console.error('Error cargando elemento:', err);
-            alert('Error cargando elemento: ' + err.message);
-        }
+        // Mantenida por compatibilidad; usar panel integrado de cuadrilla
     }
 
     async function guardarElemento() {
-        const btn = document.querySelector('#formElemento button[type="submit"]');
-        const msg = document.getElementById('mensajeElemento');
-        btn.disabled = true;
-        msg.style.display = 'none';
-
-        try {
-            const id = document.getElementById('elementoId').value;
-            const nombre = document.getElementById('elementoNombre').value.trim();
-            const puesto = document.getElementById('elementoPuesto').value;
-            const telefono = document.getElementById('elementoTelefono').value.trim();
-            const activo = document.getElementById('elementoEstado').value === 'true';
-            const cuadrillaId = document.getElementById('elementoCuadrillaSelect').value || document.getElementById('elementoCuadrillaId').value;
-
-            if (!nombre) {
-                throw new Error('El nombre del elemento es obligatorio');
-            }
-
-            if (!cuadrillaId) {
-                throw new Error('Debes seleccionar una cuadrilla');
-            }
-
-            if (id) {
-                // Actualizar elemento existente
-                const { error } = await currentClient
-                    .from('elementos_cuadrilla')
-                    .update({ nombre, puesto, telefono, activo, cuadrilla_id: cuadrillaId })
-                    .eq('id', id);
-
-                if (error) throw error;
-                mostrarMensaje('mensajeElemento', 'Elemento actualizado correctamente', 'success');
-            } else {
-                // Insertar nuevo elemento
-                const { error } = await currentClient
-                    .from('elementos_cuadrilla')
-                    .insert({ nombre, puesto, telefono, activo, cuadrilla_id: cuadrillaId });
-
-                if (error) throw error;
-                mostrarMensaje('mensajeElemento', 'Elemento guardado correctamente', 'success');
-            }
-
-            // Refrescar la lista de elementos en el modal si está abierto
-            if (window.elementosCuadrillaId) {
-                // Recargar tabla de elementos del modal
-                await recargarElementosModal(window.elementosCuadrillaId);
-            }
-        } catch (err) {
-            mostrarMensaje('mensajeElemento', 'Error: ' + err.message, 'error');
-        } finally {
-            btn.disabled = false;
-        }
+        // Mantenida por compatibilidad; usar panel integrado de cuadrilla
     }
 
     async function eliminarElemento(id) {
-        if (!confirm('¿Estás seguro de eliminar este elemento?')) return;
-        if (!currentClient) return;
-        try {
-            const { error } = await currentClient
-                .from('elementos_cuadrilla')
-                .delete()
-                .eq('id', id);
-
-            if (error) throw error;
-            cargarElementosCuadrilla(document.getElementById('elementoCuadrillaId').value);
-            mostrarMensaje('mensajeElemento', 'Elemento eliminado correctamente', 'success');
-        } catch (err) {
-            mostrarMensaje('mensajeElemento', 'Error al eliminar: ' + err.message, 'error');
-        }
+        // Mantenida por compatibilidad; usar panel integrado de cuadrilla
     }
 
     async function cambiarEstadoElemento(id) {
-        if (!currentClient) return;
-        try {
-            const { data, error } = await currentClient
-                .from('elementos_cuadrilla')
-                .select('activo')
-                .eq('id', id)
-                .single();
-
-            if (error) throw error;
-
-            const nuevoEstado = !data.activo;
-            const { error: upError } = await currentClient
-                .from('elementos_cuadrilla')
-                .update({ activo: nuevoEstado })
-                .eq('id', id);
-
-            if (upError) throw upError;
-            cargarElementosCuadrilla(document.getElementById('elementoCuadrillaId').value);
-        } catch (err) {
-            console.error('Error cambiando estado:', err);
-        }
+        // Mantenida por compatibilidad; usar panel integrado de cuadrilla
     }
 
     async function cargarElementosCuadrilla(cuadrillaId) {
-        console.log('cargarElementosCuadrilla: iniciando para cuadrilla', cuadrillaId);
-        if (!cuadrillaId) {
-            document.getElementById('seccionElementosCuadrilla').style.display = 'none';
-            document.getElementById('infoCuadrillaElementos').innerHTML = '';
-            return;
-        }
-
-        if (!currentClient) {
-            console.log('cargarElementosCuadrilla: currentClient es null');
-            return;
-        }
-        console.log('cargarElementosCuadrilla: currentClient existe, consultando elementos_cuadrilla');
-        try {
-            const { data, error } = await currentClient
-                .from('elementos_cuadrilla')
-                .select('*')
-                .eq('cuadrilla_id', cuadrillaId)
-                .order('puesto', { ascending: false });
-
-            console.log('cargarElementosCuadrilla: consulta Supabase completada, data=', data, 'error=', error);
-
-            if (error) throw error;
-
-            console.log('cargarElementosCuadrilla: obteniendo tbody');
-            const tbody = document.getElementById('tblElementosCuadrilla');
-            console.log('cargarElementosCuadrilla: tbody=', tbody);
-
-            if (!data || data.length === 0) {
-                console.log('cargarElementosCuadrilla: no hay elementos, mostrando mensaje vacío');
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-gray-500">No hay elementos registrados para esta cuadrilla</td></tr>';
-                document.getElementById('seccionElementosCuadrilla').style.display = 'block';
-                document.getElementById('infoCuadrillaElementos').innerHTML = 'No hay elementos registrados para esta cuadrilla';
-                return;
-            }
-
-            console.log('cargarElementosCuadrilla: hay elementos, consultando info de cuadrilla');
-            // Mostrar info de la cuadrilla seleccionada
-            const { data: cuadrillaData } = await currentClient
-                .from('cuadrillas_trabajo')
-                .select('nombre_cuadrilla, plaza, region')
-                .eq('id', cuadrillaId)
-                .single();
-
-            console.log('cargarElementosCuadrilla: info cuadrilla=', cuadrillaData);
-
-            document.getElementById('infoCuadrillaElementos').innerHTML = `Elementos de la cuadrilla: <strong>${cuadrillaData.nombre_cuadrilla || '-'}</strong> (Plaza: ${cuadrillaData.plaza || '-'})`;
-
-            console.log('cargarElementosCuadrilla: renderizando tabla de elementos');
-            tbody.innerHTML = data.map((e, idx) => `
+        // Mantenida por compatibilidad; usar panel integrado de cuadrilla
+    }
                 <tr>
                     <td>${e.nombre}</td>
                     <td><span class="${e.puesto === 'Supervisor de Cuadrilla' ? 'badge-verde' : e.puesto === 'Oficial de Cuadrilla' ? 'badge-azul' : e.puesto === 'Ayudante de Cuadrilla' ? 'badge-amarron' : 'badge-naranja'}">${e.puesto}</span></td>
@@ -6039,6 +5945,16 @@
         }
     }
 
+    function escapeHtml(valor) {
+        if (!valor) return '';
+        return String(valor)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
     function mostrarMensaje(id, texto, tipo) {
         const el = document.getElementById(id);
         el.innerHTML = `<span style="color:${tipo === 'success' ? 'var(--color-verde)' : 'var(--color-rojo)'}">${texto}</span>`;
@@ -6047,74 +5963,89 @@
 
     cerrarModalCuadrilla = cerrarModalCuadrilla;
 
-    async function guardarCuadrilla() {
-        const btn = document.querySelector('#formCuadrilla button[type="submit"]');
-        const msg = document.getElementById('mensajeCuadrilla');
+    async function guardarDetalleCuadrilla() {
+        const btn = document.querySelector('#formDetalleCuadrilla button[type="submit"]');
+        const msg = document.getElementById('mensajeDetalleCuadrilla');
         btn.disabled = true;
         msg.style.display = 'none';
 
         try {
-            const id = document.getElementById('cuadrillaId').value;
-            const nombre = document.getElementById('cuadrillaNombre').value.trim();
-            const responsable = document.getElementById('cuadrillaResponsable').value.trim();
-            const puesto = document.getElementById('cuadrillaPuesto').value;
-            const region = document.getElementById('cuadrillaRegion').value.trim();
-            const plaza = document.getElementById('cuadrillaPlaza').value.trim();
-            const tienda_cr = document.getElementById('cuadrillaCR').value.trim().toUpperCase();
-            const tienda_nombre = document.getElementById('cuadrillaTienda').value.trim();
-            const activo = document.getElementById('cuadrillaEstado').value === 'true';
+            const id = document.getElementById('detalleCuadrillaId').value;
+            const nombre = document.getElementById('detalleNombreCuadrilla').value.trim();
+            const supervisor = document.getElementById('detalleSupervisor').value.trim();
+            const oficial = document.getElementById('detalleOficial').value.trim();
+            const ayudante = document.getElementById('detalleAyudante').value.trim();
 
-            if (!nombre || !responsable || !puesto) {
-                throw new Error('Nombre de cuadrilla, responsable y puesto son obligatorios');
+            if (!nombre) {
+                throw new Error('El nombre de la cuadrilla es obligatorio');
             }
 
-            if (tienda_cr) {
-                let consulta = currentClient
-                    .from('cuadrillas_trabajo')
-                    .select('id, nombre_cuadrilla')
-                    .eq('tienda_cr', tienda_cr)
-                    .eq('activo', true);
-                if (id) consulta = consulta.neq('id', id);
-                const { data: existentes, error: errDuplicado } = await consulta;
-                if (errDuplicado) throw errDuplicado;
-                if (existentes && existentes.length > 0) {
-                    throw new Error(`El CR ${tienda_cr} ya está asignado a "${existentes[0].nombre_cuadrilla}". Una tienda solo puede tener una cuadrilla activa.`);
-                }
+            if (!supervisor && !oficial && !ayudante) {
+                throw new Error('Debe asignar al menos un puesto operacional');
             }
 
-            const data = {
+            const cuadrillaData = {
                 nombre_cuadrilla: nombre,
-                responsable_nombre: responsable,
-                puesto: puesto,
-                region: region || null,
-                plaza: plaza || null,
-                tienda_cr: tienda_cr || null,
-                tienda_nombre: tienda_nombre || null,
-                activo: activo
+                activo: true
             };
 
-            if (id) {
+            let cuadrillaId = id;
+
+            if (cuadrillaId) {
                 // Editar existente
                 const { error } = await currentClient
-                    .from('cuadrillas_trabajo')
-                    .update(data)
-                    .eq('id', id);
+                    .from('cuadrillas')
+                    .update(cuadrillaData)
+                    .eq('id', cuadrillaId);
                 if (error) throw error;
-                msg.textContent = '✅ Cuadrilla actualizada correctamente';
             } else {
                 // Crear nueva
-                const { error } = await currentClient
-                    .from('cuadrillas_trabajo')
-                    .insert([data]);
+                const { data, error } = await currentClient
+                    .from('cuadrillas')
+                    .insert([cuadrillaData])
+                    .select('id')
+                    .single();
                 if (error) throw error;
-                msg.textContent = '✅ Cuadrilla creada correctamente';
+                cuadrillaId = data.id;
             }
 
+            // Guardar miembros (Supervisor, Oficial, Ayudante = 1:1; Electricos = 1:N)
+            // Primero desactivar miembros existentes de esta cuadrilla
+            await currentClient
+                .from('miembros_cuadrilla')
+                .update({ activo: false })
+                .eq('cuadrilla_id', cuadrillaId);
+
+            const miembros = [];
+            if (supervisor) miembros.push({ cuadrilla_id: cuadrillaId, nombre: supervisor, puesto: 'Supervisor de Cuadrilla', activo: true });
+            if (oficial) miembros.push({ cuadrilla_id: cuadrillaId, nombre: oficial, puesto: 'Oficial de Cuadrilla', activo: true });
+            if (ayudante) miembros.push({ cuadrilla_id: cuadrillaId, nombre: ayudante, puesto: 'Ayudante de Cuadrilla', activo: true });
+
+            // Electricos del formulario (inputs en pantalla)
+            const elecInputs = document.querySelectorAll('#listaElectricos .electrico-row input[type="text"]');
+            elecInputs.forEach(inp => {
+                const nom = inp.value.trim();
+                if (nom) miembros.push({ cuadrilla_id: cuadrillaId, nombre: nom, puesto: 'Eléctrico de Cuadrilla', activo: true });
+            });
+
+            // Electricos temporales
+            electricosTemp.forEach(e => {
+                if (e.nombre.trim()) miembros.push({ cuadrilla_id: cuadrillaId, nombre: e.nombre.trim(), puesto: 'Eléctrico de Cuadrilla', activo: true });
+            });
+
+            if (miembros.length > 0) {
+                const { error: errM } = await currentClient
+                    .from('miembros_cuadrilla')
+                    .insert(miembros);
+                if (errM) throw errM;
+            }
+
+            msg.textContent = '✅ Cuadrilla guardada correctamente';
             msg.className = 'mensaje-resultado exito';
             msg.style.display = 'block';
 
             setTimeout(() => {
-                cerrarModalCuadrilla();
+                cerrarDetalleCuadrilla();
                 cargarCuadrillas();
             }, 1200);
         } catch (err) {
@@ -6128,39 +6059,8 @@
     }
 
     async function editarCuadrilla(id) {
-        if (!currentClient) return;
-        try {
-            await cargarOpcionesCuadrilla();
-            const { data, error } = await currentClient
-                .from('cuadrillas_trabajo')
-                .select('*')
-                .eq('id', id)
-                .single();
-            if (error) throw error;
-
-            document.getElementById('cuadrillaId').value = data.id;
-            document.getElementById('cuadrillaNombre').value = data.nombre_cuadrilla || '';
-            document.getElementById('cuadrillaResponsable').value = data.responsable_nombre || '';
-            document.getElementById('cuadrillaPuesto').value = data.puesto || '';
-            document.getElementById('cuadrillaRegion').value = data.region || '';
-            document.getElementById('cuadrillaPlaza').value = data.plaza || '';
-
-            // Cargar CRs para la plaza y seleccionar el guardado
-            const selPlaza = document.getElementById('cuadrillaPlaza');
-            if (selPlaza.onchange) selPlaza.onchange();
-            if (data.tienda_cr) {
-                document.getElementById('cuadrillaCR').value = data.tienda_cr || '';
-            }
-
-            document.getElementById('cuadrillaTienda').value = data.tienda_nombre || '';
-            document.getElementById('cuadrillaEstado').value = data.activo !== false ? 'true' : 'false';
-            document.getElementById('modalCuadrillaTitulo').textContent = 'Editar Cuadrilla';
-            document.getElementById('mensajeCuadrilla').style.display = 'none';
-            document.getElementById('modalCuadrilla').style.display = 'flex';
-        } catch (err) {
-            console.error('Error cargando cuadrilla:', err);
-            alert('Error cargando cuadrilla: ' + err.message);
-        }
+        // Redirigir a abrirDetalleCuadrilla
+        abrirDetalleCuadrilla(id);
     }
 
     async function cambiarEstadoCuadrilla(id, activar) {
@@ -6169,7 +6069,7 @@
 
         try {
             const { error } = await currentClient
-                .from('cuadrillas_trabajo')
+                .from('cuadrillas')
                 .update({ activo: activar })
                 .eq('id', id);
             if (error) throw error;
@@ -6179,73 +6079,17 @@
             alert('Error: ' + err.message);
         }
     }
+            if (error) throw error;
+            cargarCuadrillas();
+        } catch (err) {
+            console.error('Error cambiando estado:', err);
+            alert('Error: ' + err.message);
+        }
+    }
 
     async function verElementosCuadrilla(cuadrillaId, nombreCuadrilla) {
-        if (!currentClient) {
-            alert('No hay conexión con la base de datos. Inicia sesión nuevamente.');
-            return;
-        }
-
-        try {
-            // Verificar que la cuadrilla existe y está activa
-            const { data: cuadrilla, error: errCuadrilla } = await currentClient
-                .from('cuadrillas_trabajo')
-                .select('*')
-                .eq('id', cuadrillaId)
-                .single();
-
-            if (errCuadrilla || !cuadrilla) {
-                alert('La cuadrilla ya no existe o fue eliminada.');
-                cargarCuadrillas();
-                return;
-            }
-
-            if (cuadrilla.activo === false) {
-                alert('Esta cuadrilla está inactiva. Reactívala para ver sus elementos.');
-                return;
-            }
-
-            console.log('verElementosCuadrilla: mostrando elementos para cuadrilla', cuadrillaId, nombreCuadrilla);
-
-            // Cargar elementos primero, luego abrir modal
-            const { data, error } = await currentClient
-                .from('elementos_cuadrilla')
-                .select('*')
-                .eq('cuadrilla_id', cuadrillaId)
-                .order('puesto', { ascending: false });
-
-            if (error) throw error;
-
-            // Guardar ID para usar en volverACuadrillas
-            window.elementosCuadrillaId = cuadrillaId;
-
-            // Llenar la tabla del modal
-            const tbody = document.getElementById('tblElementosCuadrillaModal');
-            if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-gray-500">No hay elementos registrados para esta cuadrilla</td></tr>';
-            } else {
-                tbody.innerHTML = data.map((e, idx) => `
-                    <tr>
-                        <td>${e.nombre}</td>
-                        <td><span class="${e.puesto === 'Supervisor de Cuadrilla' ? 'badge-verde' : e.puesto === 'Oficial de Cuadrilla' ? 'badge-azul' : e.puesto === 'Ayudante de Cuadrilla' ? 'badge-amarron' : 'badge-naranja'}">${e.puesto}</span></td>
-                        <td>${e.telefono || '-'}</td>
-                        <td><span class="${e.activo !== false ? 'badge-verde' : 'badge-rojo'}">${e.activo !== false ? 'Activo' : 'Inactivo'}</span></td>
-                        <td>
-                            <button class="btn-small" onclick="editarElemento('${e.id}', '${cuadrillaId}')">Editar</button>
-                            <button class="btn-small btn-danger" onclick="eliminarElemento('${e.id}')">Eliminar</button>
-                            <button class="btn-small ${e.activo !== false ? 'btn-secondary' : 'btn-warning'}" onclick="cambiarEstadoElemento('${e.id}')">${e.activo !== false ? 'Desactivar' : 'Reactivar'}</button>
-                        </td>
-                    </tr>
-                `).join('');
-            }
-
-            // Mostrar modal
-            document.getElementById('modalElementosCuadrilla').style.display = 'flex';
-            document.getElementById('infoCuadrillaElementosModal').innerHTML = `Elementos de la cuadrilla: <strong>${nombreCuadrilla || cuadrilla.nombre_cuadrilla || '-'}</strong>`;
-        } catch (err) {
-            console.error('Error viendo elementos de cuadrilla:', err);
-            alert('Error al cargar elementos: ' + err.message);
-        }
+        // Redirigir al panel integrado de detalle de cuadrilla
+        abrirDetalleCuadrilla(cuadrillaId);
     }
 
     // ============================================================

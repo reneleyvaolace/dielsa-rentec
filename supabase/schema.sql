@@ -83,10 +83,15 @@ CREATE INDEX IF NOT EXISTS idx_plazas_localidad ON plazas (localidad_id);
 CREATE TABLE IF NOT EXISTS cuadrillas (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     nombre VARCHAR(100) NOT NULL,
+    nombre_cuadrilla VARCHAR(100),
     plaza_id UUID REFERENCES plazas(id) ON DELETE CASCADE,
+    region VARCHAR(100),
+    plaza VARCHAR(100),
     estado cuadrilla_estado DEFAULT 'activa',
+    activo BOOLEAN DEFAULT TRUE,
     capacidad_maxima INTEGER DEFAULT 20,
     created_at TIMESTAMPTZ DEFAULT NOW(),
+    fecha_creacion TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -120,6 +125,55 @@ COMMENT ON COLUMN cuadrillas_trabajo.responsable_nombre IS 'Nombre del oficial r
 COMMENT ON COLUMN cuadrillas_trabajo.puesto IS 'Puesto operacional del responsable: Supervisor de Cuadrilla, Oficial de Cuadrilla, Ayudante de Cuadrilla, Eléctrico de Cuadrilla';
 COMMENT ON COLUMN cuadrillas_trabajo.tienda_cr IS 'CR de la tienda asignada';
 COMMENT ON COLUMN cuadrillas_trabajo.tienda_nombre IS 'Nombre de la tienda asignada';
+
+-- ============================================================================
+-- TABLA: MIEMBROS DE CUADRILLA (puestos operacionales)
+-- Puestos: Supervisor de Cuadrilla (1:1), Oficial de Cuadrilla (1:1),
+-- Ayudante de Cuadrilla (1:1), Eléctrico de Cuadrilla (1:N)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS miembros_cuadrilla (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    cuadrilla_id UUID NOT NULL REFERENCES cuadrillas(id) ON DELETE CASCADE,
+    nombre VARCHAR(200) NOT NULL,
+    puesto VARCHAR(50) NOT NULL,
+    telefono VARCHAR(50),
+    activo BOOLEAN DEFAULT TRUE,
+    fecha_asignacion TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'chk_miembros_cuadrilla_puesto'
+    ) THEN
+        ALTER TABLE miembros_cuadrilla
+        ADD CONSTRAINT chk_miembros_cuadrilla_puesto
+        CHECK (puesto IN (
+            'Supervisor de Cuadrilla',
+            'Oficial de Cuadrilla',
+            'Ayudante de Cuadrilla',
+            'Eléctrico de Cuadrilla'
+        ));
+    END IF;
+END $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_miembro_unico_supervisor
+    ON miembros_cuadrilla(cuadrilla_id) WHERE puesto = 'Supervisor de Cuadrilla' AND activo = true;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_miembro_unico_oficial
+    ON miembros_cuadrilla(cuadrilla_id) WHERE puesto = 'Oficial de Cuadrilla' AND activo = true;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_miembro_unico_ayudante
+    ON miembros_cuadrilla(cuadrilla_id) WHERE puesto = 'Ayudante de Cuadrilla' AND activo = true;
+CREATE INDEX IF NOT EXISTS idx_miembros_cuadrilla_cuadrilla ON miembros_cuadrilla(cuadrilla_id);
+CREATE INDEX IF NOT EXISTS idx_miembros_cuadrilla_puesto ON miembros_cuadrilla(puesto);
+CREATE INDEX IF NOT EXISTS idx_miembros_cuadrilla_activo ON miembros_cuadrilla(activo);
+
+ALTER TABLE miembros_cuadrilla ENABLE ROW LEVEL SECURITY;
+CREATE POLICY miembros_cuadrilla_all ON miembros_cuadrilla FOR ALL USING (true);
+CREATE POLICY miembros_cuadrilla_insert ON miembros_cuadrilla FOR INSERT WITH CHECK (true);
+
+COMMENT ON TABLE miembros_cuadrilla IS 'Miembros operacionales de cada cuadrilla con su puesto';
+COMMENT ON COLUMN miembros_cuadrilla.puesto IS 'Puesto operacional: Supervisor de Cuadrilla, Oficial de Cuadrilla, Ayudante de Cuadrilla, Eléctrico de Cuadrilla';
 
 CREATE TABLE IF NOT EXISTS responsables (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
